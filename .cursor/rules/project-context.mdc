@@ -52,7 +52,7 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 | `src/client/AxeCombat.client.lua` | `StarterPlayerScripts.AxeCombat` | Анимация удара топора + `AxeAttack` |
 | `src/client/PickaxeCombat.client.lua` | `StarterPlayerScripts.PickaxeCombat` | Анимация кирки из `SwingAnimation` / JSON + `PickaxeAttack` |
 | `src/client/ToolHint.client.lua` | `StarterPlayerScripts.ToolHint` | UI: `Use an Axe!` / `Use a Pickaxe!` |
-| `PROGRESS.md` | не синкается | Заметки по балансу, не код |
+| `PROGRESS.md` | не синкается | Трекер прогресса: сделано / не сделано |
 | `docs/`, `GDD.md`, `README.md` | не синкаются | Дизайн. Геймплей оттуда не считать сделанным |
 
 `require` идёт по инстансам в `ServerScriptService` / `ReplicatedStorage`, не по папкам на диске: `Main` → `SSS.TerrainGenerator`, бой → `SSS.ItemsConfig` / `SSS.InventoryService` / `SSS.AxeCombat` / `SSS.PickaxeCombat` / `SSS.CombatDefence`, крафт → `SSS.CraftService` + `RS.Shared.CraftCatalog`, клиент → `ReplicatedStorage.Shared.ItemCatalog` / `HealthBar` / `CraftCatalog`.
