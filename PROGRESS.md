@@ -38,7 +38,7 @@ GDD / TD — дизайн и планы, не считать сделанным.
 
 ### Мобы
 - [x] TrainingDummy у спавна
-- [x] TreeGolem (miniboss): шанс после MegaTree, walk/death через Humanoid.Animator, верхний HP-бар, цифры урона; удар пока заглушка
+- [x] TreeGolem (miniboss): шанс после MegaTree, walk/death через Humanoid.Animator, chase по зазору до меша + client root-motion cancel, верхний HP-бар, цифры урона; удар пока заглушка
 
 ### UI здоровья
 - [x] HP + Defence игрока над хотбаром
@@ -65,6 +65,7 @@ GDD / TD — дизайн и планы, не считать сделанным.
 
 - Числа генерации и HP пропов — только `biome_config.json` (+ fallback ConfigLoader, stamp в Main).
 - Статы TreeGolem — `biome_config.mobs.tree_golem` (шанс/HP/скорость/урон/анимы); на stamp мира не влияют.
+- TreeGolem chase: стоп по зазору до меша (не HRP); root-motion гасить на сервере **и** в `TreeGolemAnim.client` (Transform не реплицируется); не двигать Pivot к WorldCFrame Hips.
 - Урон/кулдауны/хитбокс оружия — только `items_config.json`.
 - Grip рук FistWeapon / Axe / Pickaxe и хит MegaTree по мешу (не Soil) — отшлифованы.
 - Трава: `Terrain.Decoration` / GrassLength из скрипта часто не ставится — вручную в Studio.

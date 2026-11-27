@@ -21,7 +21,7 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 | `src/server/scripts/Craft.server.lua` | `ServerScriptService.CraftBoot` | Тонкий boot → `CraftService.Start()` |
 | `src/server/scripts/CombatDefence.module.luau` | `ServerScriptService.CombatDefence` | Щит/defence; `ApplyDamage` (блок → HP); атрибуты `Defence`/`MaxDefence` |
 | `src/server/scripts/TrainingDummy.module.luau` | `ServerScriptService.TrainingDummy` | Тестовый манекен 200 HP, AI-удар, `ShowMobHealthBar` |
-| `src/server/scripts/TreeGolem.module.luau` | `ServerScriptService.TreeGolem` | Мини-босс из MegaTree: шанс вместо Stick, walk/death через Humanoid.Animator, AI chase, удар-заглушка |
+| `src/server/scripts/TreeGolem.module.luau` | `ServerScriptService.TreeGolem` | Мини-босс из MegaTree: шанс вместо Stick, walk/death через Humanoid.Animator, chase по зазору до меша, удар-заглушка |
 | `src/server/scripts/WorldLoot.server.lua` | `ServerScriptService.WorldLoot` | ProximityPrompt на Stick/SmallRock/FistWeapon/Axe/Pickaxe/дроп; `SpawnWorldLoot` |
 | `src/server/TerrainGenerator.module.luau` | `ServerScriptService.TerrainGenerator` | Воксельный рельеф и пруды |
 | `src/server/ObjectGenerator.module.luau` | `ServerScriptService.ObjectGenerator` | Деревья, ветки, камни; MediumRock с атрибутом `HP` |
@@ -55,6 +55,7 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 | `src/client/AxeCombat.client.lua` | `StarterPlayerScripts.AxeCombat` | Анимация удара топора + `AxeAttack` |
 | `src/client/PickaxeCombat.client.lua` | `StarterPlayerScripts.PickaxeCombat` | Анимация кирки из `SwingAnimation` / JSON + `PickaxeAttack` |
 | `src/client/ToolHint.client.lua` | `StarterPlayerScripts.ToolHint` | UI: `Use an Axe!` / `Use a Pickaxe!` |
+| `src/client/TreeGolemAnim.client.lua` | `StarterPlayerScripts.TreeGolemAnim` | Клиент: гасит Mixamo root-motion у `mixamorig:Hips` (Transform не реплицируется) |
 | `PROGRESS.md` | не синкается | Трекер прогресса: сделано / не сделано |
 | `docs/`, `GDD.md`, `README.md` | не синкаются | Дизайн. Геймплей оттуда не считать сделанным |
 
@@ -66,7 +67,7 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 
 Паттерн модуля: `local Foo = {}` → `function Foo.Method()` → `return Foo`. Точка входа генератора — `Generate()`. Конфиг мира — `ConfigLoader.Get()` (кэш на процесс) и `ConfigLoader.SpawnThresholds(cfg)` (накопленные пороги `thin < mega < stick < rock < boulder`). Конфиг предметов — `ItemsConfig.Get()` / `GetMelee` / `GetItem` / `MaxStack` / `DisplayName` / `TreeDamage` / `RockDamage` / `SwingAnimation`. Крафт — `CraftCatalog.GetRecipe` / `GetCategories`; сервер `CraftService.Craft` + `InventoryService.CountItem` / `ConsumeItem`.
 
-Имена файлов Rojo: `*.server.lua` = Script, `*.client.lua` = LocalScript, `*.module.luau` = ModuleScript. Инстансы ассетов и клонов называются как файл/шаблон (`MegaTree`, `Stick`, `fistweapon_A`, `Axe`, `Pickaxe`, `TreeGolem`). Комментарии по-русски. UI `display_name`, крафт и подсказки ToolHint — **английский** (`Fist Weapon`, `Stick`, `Rock`, `Axe`, `Pickaxe`, `Metal Piece`, `Weapons`, `Craft`, `Use an Axe!`). В новых и редактируемых модулях — Luau + `--!strict`. Отступы смешанные: табы в `TerrainGenerator`, `ConfigLoader`, `ItemsConfig`, `InventoryService`, `CraftService`, `CraftCatalog`, `Inventory`, `Craft`, `Health`, `MobHealth`, `HealthBar`, `FistStance`, `FistWeapon`, `WorldLoot`, `AxeCombat`, `PickaxeCombat`, `ToolHints`, `HoldGather`, `BigTreeGather`, `CombatDefence`, `TrainingDummy`, `TreeGolem`; 4 пробела в `Main` и `ObjectGenerator` — в файле не переключать.
+Имена файлов Rojo: `*.server.lua` = Script, `*.client.lua` = LocalScript, `*.module.luau` = ModuleScript. Инстансы ассетов и клонов называются как файл/шаблон (`MegaTree`, `Stick`, `fistweapon_A`, `Axe`, `Pickaxe`, `TreeGolem`). Комментарии по-русски. UI `display_name`, крафт и подсказки ToolHint — **английский** (`Fist Weapon`, `Stick`, `Rock`, `Axe`, `Pickaxe`, `Metal Piece`, `Weapons`, `Craft`, `Use an Axe!`). В новых и редактируемых модулях — Luau + `--!strict`. Отступы смешанные: табы в `TerrainGenerator`, `ConfigLoader`, `ItemsConfig`, `InventoryService`, `CraftService`, `CraftCatalog`, `Inventory`, `Craft`, `Health`, `MobHealth`, `HealthBar`, `BossHealthBar`, `FistStance`, `FistWeapon`, `WorldLoot`, `AxeCombat`, `PickaxeCombat`, `ToolHints`, `HoldGather`, `BigTreeGather`, `CombatDefence`, `TrainingDummy`, `TreeGolem`, `TreeGolemAnim`; 4 пробела в `Main` и `ObjectGenerator` — в файле не переключать.
 
 Спавн: в начале `Main` сразу `Players.CharacterAutoLoads = false`; после готовности мира — прозрачный `SpawnLocation` без коллизии над рельефом, `LoadCharacter`, затем снова `CharacterAutoLoads = true`. Поднимать персонажа только если он застрял под землёй, не ставить на невидимую полку. Рядом со спавном `Main` ставит `workspace.TrainingDummy` (Humanoid 200 HP; после смерти пересоздаётся).
 
@@ -122,8 +123,18 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 - При уроне у **всех** тиров — цифры + искры у модели.
 - Игрок: `Health.client` — HP над хотбаром + Defence при блоке кастетами. Стандартный Roblox Health GUI выключен.
 - `TrainingDummy`: 200 HP, `MobTier=ordinary`, после смерти пересоздаётся.
-- `TreeGolem`: `MobTier=miniboss`; skinned MeshPart + Bones; анимы через `Humanoid.Animator` (не `AnimationController` — при Humanoid он игнорируется). Статы в `biome_config.mobs.tree_golem`. Удар-заглушка (`damage=0`).
+- `TreeGolem`: `MobTier=miniboss`; skinned MeshPart + Bones (`mixamorig:Hips`); анимы через `Humanoid.Animator` (не `AnimationController` — при Humanoid он игнорируется). Статы в `biome_config.mobs.tree_golem` (`walk_speed`, `anim_walk_speed`, `stop_gap`, `anim_walk` / `anim_death`, …). Удар-заглушка (`damage=0`).
 - `InitialPoses` / `AnimSaves` в rbxm — только для редактора; на playback залитых `rbxassetid` не влияют.
+
+### TreeGolem chase / анимы (отшлифовано — не ломать)
+
+- **Стоп по зазору до меша**, не по центру HRP: `contactFlatGap` до непрозрачных частей; порог `stop_gap + playerRadius`. Центр HRP + cap radius ~7 давал «ноги сквозь игрока, AI ещё идёт».
+- Гистерезис: после стопа снова идём только если зазор > порог + `RESUME_MARGIN` (~1.75) — иначе при стрейфе проскакивает насквозь.
+- Движение: anchored PivotTo по земле; `WalkSpeed=0` / `PlatformStand`; мягкое торможение в последних студax; кап dt.
+- **Mixamo root-motion:** walk двигает `Bone.Transform` у Hips. Гасить translation (оставить rotation) на **сервере и клиенте** — `Bone.Transform` **не реплицируется**; только сервер → меш у клиента уезжает и на цикле/стопе «телепортируется» к HRP. Клиент: `TreeGolemAnim.client` (PreSimulation + PostSimulation).
+- **Не** сдвигать Pivot к `Hips.WorldCFrame` (bind-pose Hips ≠ HRP → модель улетает за горизонт каждый кадр).
+- Loop walk — ок; лучше in-place клип (Mixamo «In Place»), unlooped не нужен. Смерть: не через `Humanoid.Died` (глушит треки) → HP≤0 → death anim → fade → Destroy.
+- Респавн MegaTree после валки **всегда** в очереди, даже если вместо Stick вылез TreeGolem.
 
 ## Что уже работает
 
@@ -141,6 +152,6 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 12. **ToolHints.** Неверный инструмент по MegaTree/MediumRock → английская подсказка на экране.
 13. **BigTreeGather.** Hold E → Gather/Branches → Stick x2–3 в инвентарь → респавн BigTree 60с.
 14. **HP UI.** Игрок — шкалы над хотбаром; обычные мобы — бар с первого удара + цифры урона (`ShowMobHealthBar`).
-15. **TreeGolem.** Шанс после валки MegaTree; chase + walk/death анимы; удар-заглушка без урона.
+15. **TreeGolem.** Шанс после валки MegaTree; chase по зазору до меша + client root-motion cancel; walk/death анимы; удар-заглушка без урона; верхний miniboss-бар.
 
 Не сделано: кусты ягод (через `HoldGather`), прочие категории крафта, добыча/спавн `MetalPiece` в мире, прочие предметы (мечи, кирки других тиров, `FistWeapon_gold`…), голод, день/ночь, анимация/урон удара TreeGolem, загрузочный экран, финальная моделька FistWeapon на земле.
