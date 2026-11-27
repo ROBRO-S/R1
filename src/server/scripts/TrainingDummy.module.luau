@@ -212,6 +212,8 @@ function TrainingDummy.Ensure(surfaceY: (number, number) -> number)
 	model.Name = "TrainingDummy"
 	model:SetAttribute("ShowMobHealthBar", true)
 	model:SetAttribute("MobKind", "normal")
+	model:SetAttribute("MobTier", "ordinary")
+	model:SetAttribute("MobDisplayName", "Dummy")
 
 	local function addPart(name: string, size: Vector3, offset: Vector3, color: Color3): BasePart
 		local part = Instance.new("Part")

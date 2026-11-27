@@ -21,12 +21,13 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 | `src/server/scripts/Craft.server.lua` | `ServerScriptService.CraftBoot` | Тонкий boot → `CraftService.Start()` |
 | `src/server/scripts/CombatDefence.module.luau` | `ServerScriptService.CombatDefence` | Щит/defence; `ApplyDamage` (блок → HP); атрибуты `Defence`/`MaxDefence` |
 | `src/server/scripts/TrainingDummy.module.luau` | `ServerScriptService.TrainingDummy` | Тестовый манекен 200 HP, AI-удар, `ShowMobHealthBar` |
+| `src/server/scripts/TreeGolem.module.luau` | `ServerScriptService.TreeGolem` | Мини-босс из MegaTree: шанс вместо Stick, walk/death через Humanoid.Animator, AI chase, удар-заглушка |
 | `src/server/scripts/WorldLoot.server.lua` | `ServerScriptService.WorldLoot` | ProximityPrompt на Stick/SmallRock/FistWeapon/Axe/Pickaxe/дроп; `SpawnWorldLoot` |
 | `src/server/TerrainGenerator.module.luau` | `ServerScriptService.TerrainGenerator` | Воксельный рельеф и пруды |
 | `src/server/ObjectGenerator.module.luau` | `ServerScriptService.ObjectGenerator` | Деревья, ветки, камни; MediumRock с атрибутом `HP` |
 | `src/server/ResourceRespawnManager.module.luau` | `ServerScriptService.ResourceRespawnManager` | Очередь респавна (1/тик): MegaTree 90с, BigTree 60с, MediumRock 60с |
 | `src/server/scripts/FistWeapon.server.lua` | `ServerScriptService.FistWeapon` | Tool кастетов + held-Tool (ресурсы/Axe/Pickaxe); weld; бой кулаков; экип; старт Axe/Pickaxe/BigTreeGather |
-| `src/server/scripts/AxeCombat.module.luau` | `ServerScriptService.AxeCombat` | Топор: манекен + рубка MegaTree (хит по мешу/`megaVisualAxis`, не Soil), вал + дроп Stick; подсказка по скале |
+| `src/server/scripts/AxeCombat.module.luau` | `ServerScriptService.AxeCombat` | Топор: мобы (`ShowMobHealthBar`) + рубка MegaTree (хит по мешу/`megaVisualAxis`, не Soil), вал → Stick или TreeGolem; подсказка по скале |
 | `src/server/scripts/AxeCombat.server.lua` | `ServerScriptService.AxeCombatBoot` | Тонкий boot → `AxeCombat.Start()` |
 | `src/server/scripts/PickaxeCombat.module.luau` | `ServerScriptService.PickaxeCombat` | Кирка: манекен + MediumRock; `Use an Axe!` только у MegaTree по `megaVisualAxis` |
 | `src/server/scripts/PickaxeCombat.server.lua` | `ServerScriptService.PickaxeCombatBoot` | Тонкий boot → `PickaxeCombat.Start()` |
@@ -34,19 +35,21 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 | `src/server/scripts/BigTreeGather.module.luau` | `ServerScriptService.BigTreeGather` | Hold E на BigTree → Stick x2–3 **в инвентарь** + респавн 60с |
 | `src/server/scripts/BigTreeGather.server.lua` | `ServerScriptService.BigTreeGatherBoot` | Тонкий boot → `BigTreeGather.Start()` |
 | `src/server/scripts/ToolHints.module.luau` | `ServerScriptService.ToolHints` | Англ. подсказки «не тот инструмент», антиспам 1.5с → remote `ToolHint` |
-| `src/biome_config.json` | `ReplicatedStorage.biome_config` (StringValue) | Числа генерации + `mega_tree_hp` / `medium_rock_hp`. `syncRules.use = "text"` |
+| `src/biome_config.json` | `ReplicatedStorage.biome_config` (StringValue) | Числа генерации + `mega_tree_hp` / `medium_rock_hp` + `mobs.tree_golem`. `syncRules.use = "text"` |
 | `src/items_config.json` | `ReplicatedStorage.items_config` (StringValue) | Предметы: kind, display_name, icon, max_stack, melee-статы… + заглушка `MetalPiece` |
 | `src/craft_config.json` | `ReplicatedStorage.craft_config` (StringValue) | Категории/рецепты крафта. `syncRules.use = "text"` |
 | `src/shared/ItemCatalog.module.luau` | `ReplicatedStorage.Shared.ItemCatalog` | Клиентское чтение имён/иконок из `items_config` |
 | `src/shared/ItemIcon.module.luau` | `ReplicatedStorage.Shared.ItemIcon` | Иконка слота: `rbxassetid` или ViewportFrame |
 | `src/shared/CraftCatalog.module.luau` | `ReplicatedStorage.Shared.CraftCatalog` | Рецепты + preview урона/скорости для UI крафта (клиент и сервер) |
 | `src/shared/HealthBar.module.luau` | `ReplicatedStorage.Shared.HealthBar` | Пиксельная шкала HP/Defence (сердце/щит, ghost-deplete, label `cur/max`) |
-| `src/assets/*.rbxm` | `ReplicatedStorage.assets` | `BigTree`, `MegaTree` (Model); `SmallRock`, `MediumRock` (Union); `fistweapon_A`, `Axe`, `Pickaxe` |
+| `src/shared/BossHealthBar.module.luau` | `ReplicatedStorage.Shared.BossHealthBar` | Верхний бар miniboss/boss (картинка или procedural) |
+| `ui_icons/*.png` | не синкается | UI-исходники (BossHealthBar) → upload → `boss_bar_image` в JSON |
+| `src/assets/*.rbxm` | `ReplicatedStorage.assets` | `BigTree`, `MegaTree`, `TreeGolem` (Model); `SmallRock`, `MediumRock` (Union); `fistweapon_A`, `Axe`, `Pickaxe` |
 | `item_icons/*.png` | не синкается | Исходники иконок для загрузки в Roblox → `icon` в JSON |
 | `src/client/Inventory.client.lua` | `StarterPlayerScripts.Inventory` | Хотбар 9 + рюкзак 20 справа; стаки; G/drag дроп; toggle экипа |
 | `src/client/Craft.client.lua` | `StarterPlayerScripts.Craft` | Меню крафта слева от рюкзака (B); Weapons; деталь + Craft |
 | `src/client/Health.client.lua` | `StarterPlayerScripts.Health` | HP + Defence игрока над хотбаром |
-| `src/client/MobHealth.client.lua` | `StarterPlayerScripts.MobHealth` | HP над мобами (`ShowMobHealthBar`) + цифры урона |
+| `src/client/MobHealth.client.lua` | `StarterPlayerScripts.MobHealth` | HP: `MobTier=ordinary` над головой; `miniboss`/`boss` сверху экрана; цифры урона у всех |
 | `src/client/WorldItemHover.client.lua` | `StarterPlayerScripts.WorldItemHover` | Подсказка иконка+имя при наведении на лут |
 | `src/client/FistStance.client.lua` | `StarterPlayerScripts.FistStance` | Стойка/блок/комбо FistWeapon; ЛКМ атака, ПКМ блок |
 | `src/client/AxeCombat.client.lua` | `StarterPlayerScripts.AxeCombat` | Анимация удара топора + `AxeAttack` |
@@ -63,7 +66,7 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 
 Паттерн модуля: `local Foo = {}` → `function Foo.Method()` → `return Foo`. Точка входа генератора — `Generate()`. Конфиг мира — `ConfigLoader.Get()` (кэш на процесс) и `ConfigLoader.SpawnThresholds(cfg)` (накопленные пороги `thin < mega < stick < rock < boulder`). Конфиг предметов — `ItemsConfig.Get()` / `GetMelee` / `GetItem` / `MaxStack` / `DisplayName` / `TreeDamage` / `RockDamage` / `SwingAnimation`. Крафт — `CraftCatalog.GetRecipe` / `GetCategories`; сервер `CraftService.Craft` + `InventoryService.CountItem` / `ConsumeItem`.
 
-Имена файлов Rojo: `*.server.lua` = Script, `*.client.lua` = LocalScript, `*.module.luau` = ModuleScript. Инстансы ассетов и клонов называются как файл/шаблон (`MegaTree`, `Stick`, `fistweapon_A`, `Axe`, `Pickaxe`). Комментарии по-русски. UI `display_name`, крафт и подсказки ToolHint — **английский** (`Fist Weapon`, `Stick`, `Rock`, `Axe`, `Pickaxe`, `Metal Piece`, `Weapons`, `Craft`, `Use an Axe!`). В новых и редактируемых модулях — Luau + `--!strict`. Отступы смешанные: табы в `TerrainGenerator`, `ConfigLoader`, `ItemsConfig`, `InventoryService`, `CraftService`, `CraftCatalog`, `Inventory`, `Craft`, `Health`, `MobHealth`, `HealthBar`, `FistStance`, `FistWeapon`, `WorldLoot`, `AxeCombat`, `PickaxeCombat`, `ToolHints`, `HoldGather`, `BigTreeGather`, `CombatDefence`, `TrainingDummy`; 4 пробела в `Main` и `ObjectGenerator` — в файле не переключать.
+Имена файлов Rojo: `*.server.lua` = Script, `*.client.lua` = LocalScript, `*.module.luau` = ModuleScript. Инстансы ассетов и клонов называются как файл/шаблон (`MegaTree`, `Stick`, `fistweapon_A`, `Axe`, `Pickaxe`, `TreeGolem`). Комментарии по-русски. UI `display_name`, крафт и подсказки ToolHint — **английский** (`Fist Weapon`, `Stick`, `Rock`, `Axe`, `Pickaxe`, `Metal Piece`, `Weapons`, `Craft`, `Use an Axe!`). В новых и редактируемых модулях — Luau + `--!strict`. Отступы смешанные: табы в `TerrainGenerator`, `ConfigLoader`, `ItemsConfig`, `InventoryService`, `CraftService`, `CraftCatalog`, `Inventory`, `Craft`, `Health`, `MobHealth`, `HealthBar`, `FistStance`, `FistWeapon`, `WorldLoot`, `AxeCombat`, `PickaxeCombat`, `ToolHints`, `HoldGather`, `BigTreeGather`, `CombatDefence`, `TrainingDummy`, `TreeGolem`; 4 пробела в `Main` и `ObjectGenerator` — в файле не переключать.
 
 Спавн: в начале `Main` сразу `Players.CharacterAutoLoads = false`; после готовности мира — прозрачный `SpawnLocation` без коллизии над рельефом, `LoadCharacter`, затем снова `CharacterAutoLoads = true`. Поднимать персонажа только если он застрял под землёй, не ставить на невидимую полку. Рядом со спавном `Main` ставит `workspace.TrainingDummy` (Humanoid 200 HP; после смерти пересоздаётся).
 
@@ -90,7 +93,7 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 
 ## Инструменты и ресурсы мира
 
-- **Только Axe** рубит `MegaTree` (`tree_damage`, HP = `biome_config.props.mega_tree_hp`). Вал → дроп Stick на землю → `Enqueue("MegaTree", …, 90)`.
+- **Только Axe** рубит `MegaTree` (`tree_damage`, HP = `biome_config.props.mega_tree_hp`). Вал → с шансом `mobs.tree_golem.spawn_chance` спавн `TreeGolem` на пне **вместо** Stick; иначе дроп Stick → `Enqueue("MegaTree", …, 90)`.
 - **Только Pickaxe** долбит `MediumRock` (`rock_damage`, HP = `biome_config.props.medium_rock_hp`, по умолчанию 60). Shake → при HP≤0 осколки 0.8с + дроп 3–5 `SmallRock` → `Enqueue("MediumRock", …, 60)`.
 - **BigTree** (тонкое дерево, имя клона `BigTree`): hold E 1.2с → Stick x2–3 **сразу в инвентарь** (`InventoryService.AddItem`, не WorldLoot) → destroy → `Enqueue("BigTree", …, 60)`. UI prompt: ActionText=`Gather`, ObjectText=`Branches`.
 - **SmallRock** — только подбираемый лут, киркой не бьётся.
@@ -113,14 +116,18 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 ## HP / урон по существам
 
 - Урон по мобам/манекену: `Humanoid:TakeDamage` или `CombatDefence.ApplyDamage` (кулаки учитывают блок). Не плодить отдельные HP-системы без нужды.
-- Обычные враги: атрибут модели `ShowMobHealthBar = true` → клиент `MobHealth` вешает шкалу из `HealthBar` (стиль как у игрока: сердце + `cur/max`).
-- Бар моба **скрыт**, пока полный HP; появляется с **первого удара** игрока. При уроне — полупрозрачные цифры рядом + искры.
+- Категории: атрибут `MobTier` = `ordinary` | `miniboss` | `boss` (+ `ShowMobHealthBar`, опц. `MobDisplayName`, `BossBarImage`).
+- `ordinary`: шкала над головой из `HealthBar` (скрыта до первого удара).
+- `miniboss` / `boss`: верхний экранный бар (`BossHealthBar`); над головой шкалы нет.
+- При уроне у **всех** тиров — цифры + искры у модели.
 - Игрок: `Health.client` — HP над хотбаром + Defence при блоке кастетами. Стандартный Roblox Health GUI выключен.
-- `TrainingDummy`: 200 HP, `ShowMobHealthBar`, после смерти пересоздаётся.
+- `TrainingDummy`: 200 HP, `MobTier=ordinary`, после смерти пересоздаётся.
+- `TreeGolem`: `MobTier=miniboss`; skinned MeshPart + Bones; анимы через `Humanoid.Animator` (не `AnimationController` — при Humanoid он игнорируется). Статы в `biome_config.mobs.tree_golem`. Удар-заглушка (`damage=0`).
+- `InitialPoses` / `AnimSaves` в rbxm — только для редактора; на playback залитых `rbxassetid` не влияют.
 
 ## Что уже работает
 
-1. **Старт.** `workspace.WorldGenerated_v2` (`BoolValue`, атрибут `ConfigStamp`). Нет флага или штамп не совпал → стереть пропы (`BigTree`, `thin_tree`, `Stick`, `SmallRock`, `MediumRock`, `MegaTree`), `Terrain:Clear()`, заново ландшафт и объекты.
+1. **Старт.** `workspace.WorldGenerated_v2` (`BoolValue`, атрибут `ConfigStamp`). Нет флага или штамп не совпал → стереть пропы (`BigTree`, `thin_tree`, `Stick`, `SmallRock`, `MediumRock`, `MegaTree`, `TreeGolem`), `Terrain:Clear()`, заново ландшафт и объекты.
 2. **Рельеф.** `math.noise`, два октава. Высота = `base_height + noise`. Скала выше `rock_level`; суша — `grass_coverage` Grass, остальное Ground. `grass_height` → Terrain.GrassLength. Генерация на `map_size + 2*edge_margin`. Baseplate удаляется.
 3. **Пруды.** Естественные ямы + добор; `pond_density = 0` отключает добор.
 4. **Пропы.** Шансы = доля клеток. Посадка лучом. Сетка занятости + `exclusion_radius`. Уклон → flatten диск. SmallRock без крена (нормаль); MediumRock — `boulder_tilt` + атрибут `HP`.
@@ -129,10 +136,11 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 7. **Крафт.** B → меню Weapons + деталь рецепта; Axe/Pickaxe/FistWeapon; сервер `CraftItem`.
 8. **Лут мира.** E подбор Stick/SmallRock/Axe/Pickaxe/FistWeapon; дроп обратно в мир; hover-подсказка.
 9. **FistWeapon.** Парные кастеты; стойка; блок + defence; комбо 3 удара + серверный хитбокс.
-10. **Axe.** Экип+Grip; удар Action3; рубка MegaTree (хит по мешу/оси визуала); респавн 90с.
+10. **Axe.** Экип+Grip; удар Action3; рубка MegaTree (хит по мешу/оси визуала); Stick или TreeGolem; респавн 90с.
 11. **Pickaxe.** Экип+Grip; удар из `swing_animation`; добыча MediumRock; респавн скалы; дроп SmallRock.
 12. **ToolHints.** Неверный инструмент по MegaTree/MediumRock → английская подсказка на экране.
 13. **BigTreeGather.** Hold E → Gather/Branches → Stick x2–3 в инвентарь → респавн BigTree 60с.
 14. **HP UI.** Игрок — шкалы над хотбаром; обычные мобы — бар с первого удара + цифры урона (`ShowMobHealthBar`).
+15. **TreeGolem.** Шанс после валки MegaTree; chase + walk/death анимы; удар-заглушка без урона.
 
-Не сделано: кусты ягод (через `HoldGather`), прочие категории крафта, добыча/спавн `MetalPiece` в мире, прочие предметы (мечи, кирки других тиров, `FistWeapon_gold`…), голод, день/ночь, полноценные мобы (кроме TrainingDummy), загрузочный экран, финальная моделька FistWeapon на земле.
+Не сделано: кусты ягод (через `HoldGather`), прочие категории крафта, добыча/спавн `MetalPiece` в мире, прочие предметы (мечи, кирки других тиров, `FistWeapon_gold`…), голод, день/ночь, анимация/урон удара TreeGolem, загрузочный экран, финальная моделька FistWeapon на земле.

@@ -216,7 +216,8 @@ if not WorldFlag then
     print(" Очищаю карту от старых объектов...")
     for _, obj in ipairs(workspace:GetChildren()) do
         if obj.Name == "BigTree" or obj.Name == "thin_tree" or obj.Name == "Stick"
-            or obj.Name == "SmallRock" or obj.Name == "MediumRock" or obj.Name == "MegaTree" then
+            or obj.Name == "SmallRock" or obj.Name == "MediumRock" or obj.Name == "MegaTree"
+            or obj.Name == "TreeGolem" then
             obj:Destroy()
         end
     end

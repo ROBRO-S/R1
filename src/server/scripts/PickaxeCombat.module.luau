@@ -198,22 +198,62 @@ local function findMediumRockAncestor(inst: Instance?): BasePart?
 	return nil
 end
 
-local function hitDummy(attackerRoot: BasePart, mobDamage: number): boolean
-	local dummy = Workspace:FindFirstChild("TrainingDummy")
-	if not (dummy and dummy:IsA("Model")) then
+local function flatDistToModel(attackerPos: Vector3, model: Model): (number, Vector3)
+	local mobRoot = getRootPart(model)
+	local center = if mobRoot then mobRoot.Position else model:GetPivot().Position
+	local best = flatDist(attackerPos, center)
+	local bestPos = center
+	local ok, cf, size = pcall(function()
+		return model:GetBoundingBox()
+	end)
+	if ok and typeof(cf) == "CFrame" and typeof(size) == "Vector3" then
+		local boxCf = cf :: CFrame
+		local boxSize = size :: Vector3
+		local localPos = boxCf:PointToObjectSpace(attackerPos)
+		local half = boxSize * 0.5
+		local clamped = Vector3.new(
+			math.clamp(localPos.X, -half.X, half.X),
+			math.clamp(localPos.Y, -half.Y, half.Y),
+			math.clamp(localPos.Z, -half.Z, half.Z)
+		)
+		local closest = boxCf:PointToWorldSpace(clamped)
+		local d = flatDist(attackerPos, closest)
+		if d < best then
+			best = d
+			bestPos = closest
+		end
+	end
+	return best, bestPos
+end
+
+-- TrainingDummy / TreeGolem и др. с ShowMobHealthBar.
+local function hitNearbyMob(attackerRoot: BasePart, mobDamage: number): boolean
+	local bestModel: Model? = nil
+	local bestHumanoid: Humanoid? = nil
+	local bestDist = MOB_RANGE
+	for _, child in ipairs(Workspace:GetChildren()) do
+		if child:IsA("Model") and child:GetAttribute("ShowMobHealthBar") == true and child:GetAttribute("IsDead") ~= true then
+			local humanoid = child:FindFirstChildOfClass("Humanoid")
+			if humanoid and humanoid.Health > 0 then
+				local dist, hitPos = flatDistToModel(attackerRoot.Position, child)
+				if dist < bestDist and inFront(attackerRoot, hitPos, -0.35) then
+					bestDist = dist
+					bestModel = child
+					bestHumanoid = humanoid
+				end
+			end
+		end
+	end
+	if not (bestModel and bestHumanoid) then
 		return false
 	end
-	local dummyRoot = getRootPart(dummy)
-	local targetPos = if dummyRoot then dummyRoot.Position else dummy:GetPivot().Position
-	if flatDist(attackerRoot.Position, targetPos) > MOB_RANGE then
-		return false
-	end
-	local humanoid = dummy:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
-		return false
-	end
-	humanoid:TakeDamage(mobDamage)
-	print(string.format("PickaxeCombat: манекен −%d (HP теперь %.0f)", mobDamage, humanoid.Health))
+	bestHumanoid:TakeDamage(mobDamage)
+	print(string.format(
+		"PickaxeCombat: %s −%d (HP теперь %.0f)",
+		bestModel.Name,
+		mobDamage,
+		bestHumanoid.Health
+	))
 	return true
 end
 
@@ -417,7 +457,7 @@ local function resolvePickaxeHit(player: Player, mobDamage: number, rockDamage: 
 
 	hintWrongTree(player, attackerRoot, character)
 
-	local hitMob = hitDummy(attackerRoot, mobDamage)
+	local hitMob = hitNearbyMob(attackerRoot, mobDamage)
 	local hitRock = hitMediumRock(attackerRoot, character, rockDamage)
 	if not hitMob and not hitRock then
 		print("PickaxeCombat: промах (нет манекена/MediumRock рядом)")

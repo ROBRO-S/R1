@@ -124,6 +124,28 @@ local function fallback()
 			boulder_color = { 80, 80, 80 },
 			chunk_log_every = 500,
 		},
+		-- Мобы (не генерация мира). TreeGolem: шанс вместо Stick при валке MegaTree.
+		mobs = {
+			tree_golem = {
+				display_name = "Tree Golem",
+				-- 0..1. При релизе ориентир ~0.03; для теста сейчас 0.5.
+				spawn_chance = 0.5,
+				hp = 50,
+				walk_speed = 4,
+				-- Множитель скорости walk-анимации (1 = оригинал; меньше — медленнее шаги).
+				anim_walk_speed = 0.28,
+				-- 0 = заглушка без урона (пока нет анимации удара).
+				damage = 0,
+				aggro_range = 48,
+				-- Зазор между корпусами голема и игрока (~1 R15).
+				stop_gap = 2.5,
+				attack_cooldown = 2,
+				anim_walk = "rbxassetid://111884351243964",
+				anim_death = "rbxassetid://87435119761937",
+				-- После загрузки ui_icons/BossHealthBar.png в Roblox — rbxassetid://…
+				boss_bar_image = "",
+			},
+		},
 	}
 end
 

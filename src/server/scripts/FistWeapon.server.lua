@@ -340,7 +340,7 @@ local function resolveHit(attacker: Player, step: number, stats: MeleeStats)
 		end
 
 		local model = part:FindFirstAncestorOfClass("Model")
-		if model and model ~= character then
+		if model and model ~= character and model:GetAttribute("IsDead") ~= true then
 			local humanoid = model:FindFirstChildOfClass("Humanoid")
 			if humanoid and humanoid.Health > 0 and not hitHumanoids[humanoid] then
 				hitHumanoids[humanoid] = true

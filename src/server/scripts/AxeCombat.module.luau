@@ -14,6 +14,8 @@ local ItemsConfig = require(ServerScriptService:WaitForChild("ItemsConfig"))
 local InventoryService = require(ServerScriptService:WaitForChild("InventoryService"))
 local ResourceRespawnManager = require(ServerScriptService:WaitForChild("ResourceRespawnManager"))
 local ToolHints = require(ServerScriptService:WaitForChild("ToolHints"))
+-- TreeGolem НЕ require на загрузке: иначе AxeCombat может зависнуть на WaitForChild,
+-- FistWeapon (таймаут 10с) не вызовет Start() — рубка MegaTree молчит.
 
 local TOOL_NAME = "Axe"
 local ITEM_ID = "Axe"
@@ -257,12 +259,31 @@ local function fallTree(tree: Model, attackerRoot: BasePart)
 		Enum.EasingDirection.In
 	)
 
-	dropSticksAtStump(stumpPos)
+	-- Шанс TreeGolem вместо Stick (biome_config.mobs.tree_golem.spawn_chance).
+	local spawnedGolem = false
+	local okGolem, golemMod = pcall(function()
+		return require(ServerScriptService:WaitForChild("TreeGolem", 5))
+	end)
+	if okGolem and type(golemMod) == "table" then
+		local roll = (golemMod :: any).RollSpawnChance
+		local spawnAt = (golemMod :: any).SpawnAt
+		if type(roll) == "function" and type(spawnAt) == "function" and roll() then
+			spawnAt(stumpPos)
+			spawnedGolem = true
+		end
+	elseif not okGolem then
+		warn("AxeCombat: TreeGolem недоступен:", golemMod)
+	end
+	if not spawnedGolem then
+		dropSticksAtStump(stumpPos)
+	end
+	-- Респавн дерева всегда, даже если вместо Stick вылез TreeGolem.
 	ResourceRespawnManager.Enqueue(
 		"MegaTree",
 		originCF,
 		ResourceRespawnManager.MEGA_TREE_RESPAWN_TIME
 	)
+	print("AxeCombat: MegaTree в очереди респавна", ResourceRespawnManager.MEGA_TREE_RESPAWN_TIME, "с")
 
 	if tree.Parent then
 		fadeAndDestroyTree(tree)
@@ -309,22 +330,65 @@ local function swayTree(tree: Model, attackerRoot: BasePart)
 	end
 end
 
-local function hitDummy(attackerRoot: BasePart, mobDamage: number): boolean
-	local dummy = Workspace:FindFirstChild("TrainingDummy")
-	if not (dummy and dummy:IsA("Model")) then
+-- Ближайшая точка AABB модели (крупный TreeGolem: центр далеко, меш рядом).
+local function flatDistToModel(attackerPos: Vector3, model: Model): (number, Vector3)
+	local mobRoot = getRootPart(model)
+	local center = if mobRoot then mobRoot.Position else model:GetPivot().Position
+	local best = flatDist(attackerPos, center)
+	local bestPos = center
+	local boxCf: CFrame? = nil
+	local boxSize: Vector3? = nil
+	local ok = pcall(function()
+		local cf, size = model:GetBoundingBox()
+		boxCf = cf
+		boxSize = size
+	end)
+	if ok and boxCf and boxSize then
+		local localPos = boxCf:PointToObjectSpace(attackerPos)
+		local half = boxSize * 0.5
+		local clamped = Vector3.new(
+			math.clamp(localPos.X, -half.X, half.X),
+			math.clamp(localPos.Y, -half.Y, half.Y),
+			math.clamp(localPos.Z, -half.Z, half.Z)
+		)
+		local closest = boxCf:PointToWorldSpace(clamped)
+		local d = flatDist(attackerPos, closest)
+		if d < best then
+			best = d
+			bestPos = closest
+		end
+	end
+	return best, bestPos
+end
+
+-- TrainingDummy / TreeGolem и др. с ShowMobHealthBar.
+local function hitNearbyMob(attackerRoot: BasePart, mobDamage: number): boolean
+	local bestModel: Model? = nil
+	local bestHumanoid: Humanoid? = nil
+	local bestDist = MOB_RANGE
+	for _, child in ipairs(Workspace:GetChildren()) do
+		if child:IsA("Model") and child:GetAttribute("ShowMobHealthBar") == true and child:GetAttribute("IsDead") ~= true then
+			local humanoid = child:FindFirstChildOfClass("Humanoid")
+			if humanoid and humanoid.Health > 0 then
+				local dist, hitPos = flatDistToModel(attackerRoot.Position, child)
+				if dist < bestDist and inFront(attackerRoot, hitPos, -0.35) then
+					bestDist = dist
+					bestModel = child
+					bestHumanoid = humanoid
+				end
+			end
+		end
+	end
+	if not (bestModel and bestHumanoid) then
 		return false
 	end
-	local dummyRoot = getRootPart(dummy)
-	local targetPos = if dummyRoot then dummyRoot.Position else dummy:GetPivot().Position
-	if flatDist(attackerRoot.Position, targetPos) > MOB_RANGE then
-		return false
-	end
-	local humanoid = dummy:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
-		return false
-	end
-	humanoid:TakeDamage(mobDamage)
-	print(string.format("AxeCombat: манекен −%d (HP теперь %.0f)", mobDamage, humanoid.Health))
+	bestHumanoid:TakeDamage(mobDamage)
+	print(string.format(
+		"AxeCombat: %s −%d (HP теперь %.0f)",
+		bestModel.Name,
+		mobDamage,
+		bestHumanoid.Health
+	))
 	return true
 end
 
@@ -533,7 +597,14 @@ local function resolveAxeHit(player: Player, mobDamage: number, treeDamage: numb
 
 	hintWrongRock(player, attackerRoot, character)
 
-	local hitMob = hitDummy(attackerRoot, mobDamage)
+	-- Моба и дерево независимо: ошибка в моб-хите не должна глушить рубку.
+	local hitMob = false
+	local okMob, mobResult = pcall(hitNearbyMob, attackerRoot, mobDamage)
+	if okMob then
+		hitMob = mobResult == true
+	else
+		warn("AxeCombat: hitNearbyMob error:", mobResult)
+	end
 	local hitTree = hitMegaTree(attackerRoot, character, treeDamage)
 	if not hitMob and not hitTree then
 		print("AxeCombat: промах (нет манекена/MegaTree рядом)")

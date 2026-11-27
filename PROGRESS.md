@@ -28,7 +28,7 @@ GDD / TD — дизайн и планы, не считать сделанным.
 
 ### Бой и инструменты
 - [x] FistWeapon: стойка, блок + Defence, комбо 3 удара
-- [x] Axe: рубка MegaTree → вал → дроп Stick → респавн 90с
+- [x] Axe: рубка MegaTree → вал → Stick **или** TreeGolem → респавн 90с
 - [x] Pickaxe: добыча MediumRock → дроп SmallRock → респавн 60с
 - [x] ToolHints: «Use an Axe!» / «Use a Pickaxe!»
 
@@ -36,9 +36,14 @@ GDD / TD — дизайн и планы, не считать сделанным.
 - [x] BigTree: hold E → Stick x2–3 в инвентарь → респавн 60с
 - [x] `ResourceRespawnManager`: очередь, 1 объект / 2с, выезд из земли
 
+### Мобы
+- [x] TrainingDummy у спавна
+- [x] TreeGolem (miniboss): шанс после MegaTree, walk/death через Humanoid.Animator, верхний HP-бар, цифры урона; удар пока заглушка
+
 ### UI здоровья
 - [x] HP + Defence игрока над хотбаром
 - [x] Бар моба с первого удара + цифры урона (`ShowMobHealthBar`)
+- [x] Категории `MobTier`: ordinary над головой; miniboss/boss — бар сверху экрана
 
 ---
 
@@ -48,7 +53,7 @@ GDD / TD — дизайн и планы, не считать сделанным.
 - [ ] Добыча / спавн `MetalPiece` в мире
 - [ ] Другие категории крафта (не только Weapons)
 - [ ] Голод, день/ночь, sanity
-- [ ] Полноценные мобы (кроме TrainingDummy)
+- [ ] Анимация удара TreeGolem + реальный урон
 - [ ] Другие тиры оружия / инструментов
 - [ ] Загрузочный экран
 - [ ] Финальная моделька FistWeapon на земле
@@ -59,6 +64,7 @@ GDD / TD — дизайн и планы, не считать сделанным.
 ## Заметки (не ломать без нужды)
 
 - Числа генерации и HP пропов — только `biome_config.json` (+ fallback ConfigLoader, stamp в Main).
+- Статы TreeGolem — `biome_config.mobs.tree_golem` (шанс/HP/скорость/урон/анимы); на stamp мира не влияют.
 - Урон/кулдауны/хитбокс оружия — только `items_config.json`.
 - Grip рук FistWeapon / Axe / Pickaxe и хит MegaTree по мешу (не Soil) — отшлифованы.
 - Трава: `Terrain.Decoration` / GrassLength из скрипта часто не ставится — вручную в Studio.
