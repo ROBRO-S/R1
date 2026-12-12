@@ -8,8 +8,9 @@ local Workspace = game:GetService("Workspace")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local HoldGather = require(ServerScriptService:WaitForChild("HoldGather"))
-local InventoryService = require(ServerScriptService:WaitForChild("InventoryService"))
+local InventoryService = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("InventoryService"))
 local ResourceRespawnManager = require(ServerScriptService:WaitForChild("ResourceRespawnManager"))
+local WorldSession = require(ServerScriptService:WaitForChild("WorldSession"))
 
 local HOLD_DURATION = 1.2
 local MIN_STICKS = 2
@@ -93,11 +94,14 @@ local function onGatherComplete(player: Player, target: Instance)
 	end
 
 	local originCF = targetCFrame(target)
+	local naturalId = target:GetAttribute(WorldSession.NaturalIdAttr())
+	WorldSession.MarkRemovedFromInstance(target)
 	target:Destroy()
 	ResourceRespawnManager.Enqueue(
 		"BigTree",
 		originCF,
-		ResourceRespawnManager.BIG_TREE_RESPAWN_TIME
+		ResourceRespawnManager.BIG_TREE_RESPAWN_TIME,
+		if type(naturalId) == "string" then naturalId else nil
 	)
 	print(string.format("BigTreeGather: %s собрал Stick x%d", player.Name, count))
 end

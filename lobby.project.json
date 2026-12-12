@@ -1,0 +1,73 @@
+{
+  "name": "R1 Lobby",
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+
+      "assets": {
+        "$className": "Folder",
+
+        "BigTree": {
+          "$path": "src/world/assets/BigTree.rbxm"
+        },
+        "MegaTree": {
+          "$path": "src/world/assets/MegaTree.rbxm"
+        },
+        "SmallRock": {
+          "$path": "src/world/assets/SmallRock.rbxm"
+        },
+        "MediumRock": {
+          "$path": "src/world/assets/MediumRock.rbxm"
+        },
+
+        "lobby_campfire": {
+          "$path": "src/lobby/assets/lobby_campfire.rbxm"
+        },
+        "lobby_zabor": {
+          "$path": "src/lobby/assets/lobby_zabor.rbxm"
+        }
+      },
+
+      "Shared": {
+        "$className": "Folder",
+        "PlacesConfig": {
+          "$path": "src/shared/PlacesConfig.module.luau"
+        }
+      }
+    },
+
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+
+      "Shared": {
+        "$className": "Folder",
+        "WorldSaveService": {
+          "$path": "src/shared/server/WorldSaveService.module.luau"
+        }
+      },
+
+      "LobbyIsland": {
+        "$path": "src/lobby/server/LobbyIsland.module.luau"
+      },
+
+      "LobbyPartyService": {
+        "$path": "src/lobby/server/LobbyPartyService.module.luau"
+      },
+
+      "Main": {
+        "$path": "src/lobby/server/Main.server.lua"
+      }
+    },
+
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "$path": "src/lobby/client"
+      }
+    }
+  }
+}

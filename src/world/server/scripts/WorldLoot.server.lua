@@ -7,8 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local ItemsConfig = require(ServerScriptService:WaitForChild("ItemsConfig"))
-local InventoryService = require(ServerScriptService:WaitForChild("InventoryService"))
+local ItemsConfig = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("ItemsConfig"))
+local InventoryService = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("InventoryService"))
 
 local ATTR_ITEM = "ItemId"
 local ATTR_WORLD_LOOT = "WorldLoot"

@@ -11,8 +11,18 @@ GDD / TD — дизайн и планы, не считать сделанным.
 ### Мир
 - [x] Процедурный рельеф (`TerrainGenerator`, noise + пруды)
 - [x] Пропы: MegaTree, BigTree, Stick, SmallRock, MediumRock
-- [x] Реген мира по `ConfigStamp` (`WorldGenerated_v2`)
+- [x] Реген мира по `ConfigStamp` (`WorldGenerated_v2`) + Seed в stamp
 - [x] Спавн игрока после готовности карты + `TrainingDummy`
+- [x] Детерминированная генерация по `Seed` (`WorldSession` / TeleportData или Studio fallback `12345`)
+- [x] `NaturalId` на BigTree/MegaTree/MediumRock; дельта `RemovedNaturalIds` + автосейв
+
+### Лобби
+- [x] Квадратный воздушный остров (`LobbyIsland`): Terrain 500², MegaTree + камни, костёр, забор на краю + невидимый барьер
+- [x] Тропинка к костру, спавн в лесу; ассеты в `src/lobby/assets` (+ деревья из `src/world/assets`)
+- [x] Небо лобби в коде (исходный multi-root sky не в Rojo sync)
+- [ ] Плиты пати Create/Load временно выключены; ориентация `lobby_zabor` ещё может крутиться (roll tip)
+- [x] Пати до 4, UI слотов, `WorldSaveService`, телепорт / `DEBUG_MOCK_TELEPORT`
+- [x] Sync: `lobby.project.json` — PlacesConfig + WorldSaveService + LobbyIsland + assets + party (без крафта/HP/инвентаря)
 
 ### Инвентарь и предметы
 - [x] Хотбар 9 + рюкзак 20, стаки, экип/toggle, G/drag дроп
@@ -49,6 +59,9 @@ GDD / TD — дизайн и планы, не считать сделанным.
 
 ## Не сделано
 
+- [ ] Live-телепорт без mock (`PlacesConfig.DEBUG_MOCK_TELEPORT = false`) + проверка reserved server в Experience
+- [ ] ApplyBuildings (система построек — пока stub)
+- [ ] UI лобби (меню, список друзей) сверх зон пати
 - [ ] Кусты ягод (через `HoldGather`)
 - [ ] Добыча / спавн `MetalPiece` в мире
 - [ ] Другие категории крафта (не только Weapons)

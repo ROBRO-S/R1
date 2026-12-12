@@ -1,0 +1,174 @@
+{
+  "name": "R1 World1",
+  "syncRules": [
+    {
+      "pattern": "**/biome_config.json",
+      "use": "text",
+      "suffix": ".json"
+    },
+    {
+      "pattern": "**/items_config.json",
+      "use": "text",
+      "suffix": ".json"
+    },
+    {
+      "pattern": "**/craft_config.json",
+      "use": "text",
+      "suffix": ".json"
+    }
+  ],
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+
+      "assets": {
+        "$path": "src/world/assets"
+      },
+
+      "biome_config": {
+        "$path": "src/world/biome_config.json"
+      },
+
+      "items_config": {
+        "$path": "src/shared/items_config.json"
+      },
+
+      "craft_config": {
+        "$path": "src/shared/craft_config.json"
+      },
+
+      "Shared": {
+        "$className": "Folder",
+        "ItemCatalog": {
+          "$path": "src/shared/ItemCatalog.module.luau"
+        },
+        "ItemIcon": {
+          "$path": "src/shared/ItemIcon.module.luau"
+        },
+        "CraftCatalog": {
+          "$path": "src/shared/CraftCatalog.module.luau"
+        },
+        "HealthBar": {
+          "$path": "src/shared/HealthBar.module.luau"
+        },
+        "BossHealthBar": {
+          "$path": "src/shared/BossHealthBar.module.luau"
+        },
+        "PlacesConfig": {
+          "$path": "src/shared/PlacesConfig.module.luau"
+        }
+      }
+    },
+
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+
+      "Shared": {
+        "$className": "Folder",
+        "ConfigLoader": {
+          "$path": "src/shared/server/ConfigLoader.module.luau"
+        },
+        "ItemsConfig": {
+          "$path": "src/shared/server/ItemsConfig.module.luau"
+        },
+        "InventoryService": {
+          "$path": "src/shared/server/InventoryService.module.luau"
+        },
+        "WorldSaveService": {
+          "$path": "src/shared/server/WorldSaveService.module.luau"
+        }
+      },
+
+      "WorldSession": {
+        "$path": "src/world/server/scripts/WorldSession.module.luau"
+      },
+
+      "TerrainGenerator": {
+        "$path": "src/world/server/TerrainGenerator.module.luau"
+      },
+
+      "ObjectGenerator": {
+        "$path": "src/world/server/ObjectGenerator.module.luau"
+      },
+
+      "ResourceRespawnManager": {
+        "$path": "src/world/server/ResourceRespawnManager.module.luau"
+      },
+
+      "Main": {
+        "$path": "src/world/server/scripts/Main.server.lua"
+      },
+
+      "FistWeapon": {
+        "$path": "src/world/server/scripts/FistWeapon.server.lua"
+      },
+
+      "AxeCombat": {
+        "$path": "src/world/server/scripts/AxeCombat.module.luau"
+      },
+
+      "AxeCombatBoot": {
+        "$path": "src/world/server/scripts/AxeCombat.server.lua"
+      },
+
+      "PickaxeCombat": {
+        "$path": "src/world/server/scripts/PickaxeCombat.module.luau"
+      },
+
+      "PickaxeCombatBoot": {
+        "$path": "src/world/server/scripts/PickaxeCombat.server.lua"
+      },
+
+      "ToolHints": {
+        "$path": "src/world/server/scripts/ToolHints.module.luau"
+      },
+
+      "HoldGather": {
+        "$path": "src/world/server/scripts/HoldGather.module.luau"
+      },
+
+      "BigTreeGather": {
+        "$path": "src/world/server/scripts/BigTreeGather.module.luau"
+      },
+
+      "BigTreeGatherBoot": {
+        "$path": "src/world/server/scripts/BigTreeGather.server.lua"
+      },
+
+      "CraftService": {
+        "$path": "src/world/server/scripts/CraftService.module.luau"
+      },
+
+      "CraftBoot": {
+        "$path": "src/world/server/scripts/Craft.server.lua"
+      },
+
+      "WorldLoot": {
+        "$path": "src/world/server/scripts/WorldLoot.server.lua"
+      },
+
+      "TrainingDummy": {
+        "$path": "src/world/server/scripts/TrainingDummy.module.luau"
+      },
+
+      "TreeGolem": {
+        "$path": "src/world/server/scripts/TreeGolem.module.luau"
+      },
+
+      "CombatDefence": {
+        "$path": "src/world/server/scripts/CombatDefence.module.luau"
+      }
+    },
+
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "$path": "src/world/client"
+      }
+    }
+  }
+}

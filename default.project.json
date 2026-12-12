@@ -1,5 +1,5 @@
 {
-  "name": "R1 Project",
+  "name": "R1 World1",
   "syncRules": [
     {
       "pattern": "**/biome_config.json",
@@ -24,19 +24,19 @@
       "$className": "ReplicatedStorage",
 
       "assets": {
-        "$path": "src/assets"
+        "$path": "src/world/assets"
       },
 
       "biome_config": {
-        "$path": "src/biome_config.json"
+        "$path": "src/world/biome_config.json"
       },
 
       "items_config": {
-        "$path": "src/items_config.json"
+        "$path": "src/shared/items_config.json"
       },
 
       "craft_config": {
-        "$path": "src/craft_config.json"
+        "$path": "src/shared/craft_config.json"
       },
 
       "Shared": {
@@ -55,6 +55,9 @@
         },
         "BossHealthBar": {
           "$path": "src/shared/BossHealthBar.module.luau"
+        },
+        "PlacesConfig": {
+          "$path": "src/shared/PlacesConfig.module.luau"
         }
       }
     },
@@ -62,92 +65,100 @@
     "ServerScriptService": {
       "$className": "ServerScriptService",
 
+      "Shared": {
+        "$className": "Folder",
+        "ConfigLoader": {
+          "$path": "src/shared/server/ConfigLoader.module.luau"
+        },
+        "ItemsConfig": {
+          "$path": "src/shared/server/ItemsConfig.module.luau"
+        },
+        "InventoryService": {
+          "$path": "src/shared/server/InventoryService.module.luau"
+        },
+        "WorldSaveService": {
+          "$path": "src/shared/server/WorldSaveService.module.luau"
+        }
+      },
+
+      "WorldSession": {
+        "$path": "src/world/server/scripts/WorldSession.module.luau"
+      },
+
       "TerrainGenerator": {
-        "$path": "src/server/TerrainGenerator.module.luau"
+        "$path": "src/world/server/TerrainGenerator.module.luau"
       },
 
       "ObjectGenerator": {
-        "$path": "src/server/ObjectGenerator.module.luau"
+        "$path": "src/world/server/ObjectGenerator.module.luau"
       },
 
       "ResourceRespawnManager": {
-        "$path": "src/server/ResourceRespawnManager.module.luau"
-      },
-
-      "ConfigLoader": {
-        "$path": "src/server/scripts/ConfigLoader.module.luau"
-      },
-
-      "ItemsConfig": {
-        "$path": "src/server/scripts/ItemsConfig.module.luau"
-      },
-
-      "InventoryService": {
-        "$path": "src/server/scripts/InventoryService.module.luau"
+        "$path": "src/world/server/ResourceRespawnManager.module.luau"
       },
 
       "Main": {
-        "$path": "src/server/scripts/Main.server.lua"
+        "$path": "src/world/server/scripts/Main.server.lua"
       },
 
       "FistWeapon": {
-        "$path": "src/server/scripts/FistWeapon.server.lua"
+        "$path": "src/world/server/scripts/FistWeapon.server.lua"
       },
 
       "AxeCombat": {
-        "$path": "src/server/scripts/AxeCombat.module.luau"
+        "$path": "src/world/server/scripts/AxeCombat.module.luau"
       },
 
       "AxeCombatBoot": {
-        "$path": "src/server/scripts/AxeCombat.server.lua"
+        "$path": "src/world/server/scripts/AxeCombat.server.lua"
       },
 
       "PickaxeCombat": {
-        "$path": "src/server/scripts/PickaxeCombat.module.luau"
+        "$path": "src/world/server/scripts/PickaxeCombat.module.luau"
       },
 
       "PickaxeCombatBoot": {
-        "$path": "src/server/scripts/PickaxeCombat.server.lua"
+        "$path": "src/world/server/scripts/PickaxeCombat.server.lua"
       },
 
       "ToolHints": {
-        "$path": "src/server/scripts/ToolHints.module.luau"
+        "$path": "src/world/server/scripts/ToolHints.module.luau"
       },
 
       "HoldGather": {
-        "$path": "src/server/scripts/HoldGather.module.luau"
+        "$path": "src/world/server/scripts/HoldGather.module.luau"
       },
 
       "BigTreeGather": {
-        "$path": "src/server/scripts/BigTreeGather.module.luau"
+        "$path": "src/world/server/scripts/BigTreeGather.module.luau"
       },
 
       "BigTreeGatherBoot": {
-        "$path": "src/server/scripts/BigTreeGather.server.lua"
+        "$path": "src/world/server/scripts/BigTreeGather.server.lua"
       },
 
       "CraftService": {
-        "$path": "src/server/scripts/CraftService.module.luau"
+        "$path": "src/world/server/scripts/CraftService.module.luau"
       },
 
       "CraftBoot": {
-        "$path": "src/server/scripts/Craft.server.lua"
+        "$path": "src/world/server/scripts/Craft.server.lua"
       },
 
       "WorldLoot": {
-        "$path": "src/server/scripts/WorldLoot.server.lua"
+        "$path": "src/world/server/scripts/WorldLoot.server.lua"
       },
 
       "TrainingDummy": {
-        "$path": "src/server/scripts/TrainingDummy.module.luau"
+        "$path": "src/world/server/scripts/TrainingDummy.module.luau"
       },
 
       "TreeGolem": {
-        "$path": "src/server/scripts/TreeGolem.module.luau"
+        "$path": "src/world/server/scripts/TreeGolem.module.luau"
       },
 
       "CombatDefence": {
-        "$path": "src/server/scripts/CombatDefence.module.luau"
+        "$path": "src/world/server/scripts/CombatDefence.module.luau"
       }
     },
 
@@ -156,7 +167,7 @@
 
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
-        "$path": "src/client"
+        "$path": "src/world/client"
       }
     }
   }

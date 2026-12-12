@@ -14,7 +14,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
-local ConfigLoader = require(ServerScriptService:WaitForChild("ConfigLoader"))
+local ConfigLoader = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("ConfigLoader"))
 local CombatDefence = require(ServerScriptService:WaitForChild("CombatDefence"))
 
 local MODEL_NAME = "TreeGolem"

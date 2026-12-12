@@ -54,7 +54,7 @@
 *   **Sync Tool:** Rojo 7.x (Live sync VS Code ↔ Studio)
 *   **Tool Manager:** Aftman (для управления версиями Rojo/Luau)
 *   **Language:** Luau (Typed Lua)
-*   **Asset Pipeline:** Модели хранятся в `ReplicatedStorage`, скрипты в `src/server` и `src/client`.
+*   **Asset Pipeline:** Модели хранятся в `ReplicatedStorage`, скрипты в `src/shared`, `src/world` и `src/lobby`.
 
 ## 6. Art Direction (Визуальный стиль)
 *   **Style:** Low-poly, hand-painted textures (как в оригинале DST).

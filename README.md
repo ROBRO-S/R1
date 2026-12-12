@@ -4,6 +4,13 @@
 
 Код и ассеты только через Git + Rojo. **Не править скрипты в Studio.**
 
+Один Experience, два плейса:
+
+| Плейс | PlaceId | Rojo-проект |
+|---|---|---|
+| Lobby (Start Place) | `129466634376324` | `lobby.project.json` |
+| World1 (стартовый биом) | `105791878109375` | `world.project.json` (`default.project.json` = копия) |
+
 Карта модулей и жёсткие правила кода — [`.cursor/rules/project-context.mdc`](.cursor/rules/project-context.mdc).  
 Трекер «сделано / не сделано» — [`PROGRESS.md`](PROGRESS.md).  
 Дизайн и планы — `docs/`, `GDD.md` (геймплей оттуда не считать готовым).
@@ -21,19 +28,30 @@
 git clone https://github.com/ROBRO-S/R1.git
 cd R1
 aftman install
+
+# World1 (текущая survival-логика)
 rojo serve
+# или явно:
+rojo serve world.project.json
+
+# Lobby (каркас)
+rojo serve lobby.project.json
 ```
 
-В Studio: пустой Place → Plugins → Rojo → Connect к `localhost:34872`.
+В Studio: открой нужный Place → Plugins → Rojo → Connect к `localhost:34872`.
 
-В Explorer должны появиться, среди прочего:
+В Explorer (World1) должны появиться, среди прочего:
 
-- `ServerScriptService.Main`, `TerrainGenerator`, `ObjectGenerator`, боевые/инвентарь-модули  
+- `ServerScriptService.Shared` (`ConfigLoader`, `ItemsConfig`, `InventoryService`)
+- `ServerScriptService.Main`, `TerrainGenerator`, `ObjectGenerator`, боевые модули  
 - `ReplicatedStorage.assets` (`BigTree`, `MegaTree`, `TreeGolem`, `Axe`, `Pickaxe`, …)  
 - `ReplicatedStorage.biome_config` / `items_config` / `craft_config`  
+- `ReplicatedStorage.Shared.PlacesConfig`  
 - `StarterPlayer.StarterPlayerScripts` (Inventory, Craft, бой, HP UI, …)
 
-## Что уже в игре
+В Lobby — `ServerScriptService.Main` (платформа/спавн), `ReplicatedStorage.Shared` (включая `PlacesConfig`), без world-генерации.
+
+## Что уже в игре (World1)
 
 - Процедурный мир: рельеф, пруды, MegaTree / BigTree / Stick / SmallRock / MediumRock; реген по `WorldGenerated_v2` + `ConfigStamp`
 - Инвентарь: хотбар + рюкзак, стаки, экип, дроп (G / drag), DataStore вне Studio
@@ -52,23 +70,31 @@ rojo serve
 ```text
 R1/
 ├── src/
-│   ├── assets/              # .rbxm модели (деревья, инструменты, TreeGolem, …)
-│   ├── server/              # генераторы + ServerScriptService-модули
-│   │   └── scripts/         # Main, Inventory, бой, TreeGolem, крафт, …
-│   ├── client/              # LocalScripts (UI, стойка, удары, TreeGolemAnim, …)
-│   ├── shared/              # ReplicatedStorage.Shared (каталоги, HealthBar, BossHealthBar)
-│   ├── biome_config.json    # мир + mobs.tree_golem
-│   ├── items_config.json    # предметы / melee-статы
-│   └── craft_config.json    # рецепты
+│   ├── shared/              # общее для Lobby и World
+│   │   ├── server/          # ConfigLoader, ItemsConfig, InventoryService → SSS.Shared
+│   │   ├── PlacesConfig.module.luau
+│   │   ├── ItemCatalog / ItemIcon / CraftCatalog / HealthBar / BossHealthBar
+│   │   ├── items_config.json
+│   │   └── craft_config.json
+│   ├── world/               # survival-плейс World1
+│   │   ├── assets/          # .rbxm модели
+│   │   ├── server/          # генераторы + бой / лут / крафт boot
+│   │   ├── client/          # LocalScripts
+│   │   └── biome_config.json
+│   └── lobby/               # Start Place
+│       ├── server/Main.server.lua
+│       └── client/Lobby.client.lua
 ├── item_icons/              # PNG иконок (не в Rojo sync → upload → icon в JSON)
 ├── ui_icons/                # PNG UI (BossHealthBar и т.п.)
 ├── docs/                    # дизайн
 ├── PROGRESS.md
-├── default.project.json     # Rojo
+├── world.project.json       # Rojo → World1
+├── lobby.project.json       # Rojo → Lobby
+├── default.project.json     # = world (удобный `rojo serve`)
 └── aftman.toml
 ```
 
-Баланс чисел: генерация/HP пропов — `biome_config.json`; урон оружия — `items_config.json`; статы TreeGolem — `biome_config.mobs.tree_golem`.
+Баланс чисел: генерация/HP пропов — `biome_config.json`; урон оружия — `items_config.json`; статы TreeGolem — `biome_config.mobs.tree_golem`. PlaceId — `PlacesConfig`.
 
 ## Генерация мира
 
@@ -80,7 +106,7 @@ R1/
 ## Workflow
 
 1. `git pull` / свежая ветка `feature/…` от актуальной базы  
-2. Код в редакторе → `rojo serve` → Play в Studio  
+2. Код в редакторе → `rojo serve` (World) или `rojo serve lobby.project.json` → Play в Studio  
 3. Push ветки → Pull Request → review → merge в `main`
 
 **Нельзя:** пушить напрямую в `main`; хранить рабочие `.rbxl` в Git; править геймплей-скрипты только в Studio без Git.

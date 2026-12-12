@@ -1,7 +1,7 @@
 -- Загрузчик biome_config.json.
 -- Rojo 7.7 по умолчанию кладёт обычный .json как ModuleScript с `return { ... }`.
 -- Source такого модуля в игре не прочитать, поэтому JSONDecode к нему не применить.
--- В default.project.json для этого файла стоит syncRules use = "text":
+-- В world.project.json (и default.project.json) для biome_config стоит syncRules use = "text":
 -- в ReplicatedStorage появляется StringValue biome_config, а в Value — сырой JSON.
 -- Если правило сняли и приехал ModuleScript, таблица всё равно прогоняется
 -- через JSONEncode и JSONDecode, чтобы битые данные ловил тот же pcall.

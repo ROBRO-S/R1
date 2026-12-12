@@ -7,16 +7,22 @@ Players.CharacterAutoLoads = false
 local SSS = game:GetService("ServerScriptService")
 local TerrainGen = require(SSS.TerrainGenerator)
 local ObjectGen = require(SSS.ObjectGenerator)
-local ConfigLoader = require(SSS.ConfigLoader)
+local ConfigLoader = require(SSS.Shared.ConfigLoader)
 local TrainingDummy = require(SSS.TrainingDummy)
+local WorldSession = require(SSS.WorldSession)
 
 local PLAYER_MAX_HEALTH = 100
 
-local function configStamp(cfg)
+-- Сначала seed/TeleportData — stamp зависит от Seed.
+local session = WorldSession.Bootstrap(8)
+WorldSession.BindAutosave()
+
+local function configStamp(cfg, seed)
     local probs = cfg.probabilities
     local props = cfg.props
     return string.format(
-        "grass7|%.4f|%.4f|%.4f|%.4f|%.4f|%.2f|%.2f|%.2f|%.1f|%.1f|%.0f|%.1f|%.2f|%.1f|%.2f|%.1f|%.0f|%.2f|%.1f|%.2f|%.2f|%.1f|%.1f|%.4f|%.4f|%.0f|%.2f|%.2f|%.1f|%.0f|%.0f|%.0f|%.0f|%.0f",
+        "grass7|seed=%d|%.4f|%.4f|%.4f|%.4f|%.4f|%.2f|%.2f|%.2f|%.1f|%.1f|%.0f|%.1f|%.2f|%.1f|%.2f|%.1f|%.0f|%.2f|%.1f|%.2f|%.2f|%.1f|%.1f|%.4f|%.4f|%.0f|%.2f|%.2f|%.1f|%.0f|%.0f|%.0f|%.0f|%.0f",
+        math.floor(seed),
         probs.thin_tree, probs.mega_tree, probs.stick, probs.small_rock, probs.boulder,
         cfg.water_world_y, cfg.pond_level,
         props.thin_tree_scale, props.mega_tree_scale,
@@ -37,7 +43,28 @@ local function configStamp(cfg)
 end
 
 local cfg = ConfigLoader.Get()
-local stamp = configStamp(cfg)
+local seed = session.seed
+local stamp = configStamp(cfg, seed)
+local rng = Random.new(math.floor(seed))
+local noiseSeedY = seed
+local noiseOffset2 = 100 + (math.floor(seed) % 997)
+local genOpts = {
+    seed = seed,
+    rng = rng,
+    noiseSeedY = noiseSeedY,
+    noiseOffset2 = noiseOffset2,
+    removedNaturalIds = WorldSession.GetRemovedList(),
+    buildings = WorldSession.GetBuildings(),
+}
+
+print(string.format(
+    "[Main] world session seed=%d host=%d slot=%d biome=%s teleport=%s",
+    seed,
+    session.hostUserId,
+    session.slotId,
+    session.biomeName,
+    tostring(session.fromTeleport)
+))
 
 local legacyFlag = workspace:FindFirstChild("WorldGenerated_v1")
 if legacyFlag then
@@ -49,7 +76,7 @@ local savedStamp = WorldFlag and WorldFlag:GetAttribute("ConfigStamp")
 local configChanged = WorldFlag ~= nil and savedStamp ~= stamp
 
 if configChanged then
-    warn("⚠️ biome_config изменился. Пересобираю мир.")
+    warn("⚠️ biome_config/seed изменился. Пересобираю мир.")
     WorldFlag:Destroy()
     WorldFlag = nil
 end
@@ -249,7 +276,7 @@ if not WorldFlag then
     genFloor.Transparency = 1
 
     local okTerrain, errTerrain = pcall(function()
-        TerrainGen.Generate()
+        TerrainGen.Generate(genOpts)
     end)
     if not okTerrain then
         warn("❌ Генерация ландшафта упала: " .. tostring(errTerrain))
@@ -259,14 +286,20 @@ if not WorldFlag then
 
     print("Ландшафт готов — ставлю объекты...")
 
+    -- Один RNG на прогон: Terrain уже сдвинул состояние — новый Random с тем же seed для объектов.
+    local objectRng = Random.new(math.floor(seed) + 1)
+    genOpts.rng = objectRng
+
     local okObjects, errObjects = pcall(function()
-        ObjectGen.Generate()
+        ObjectGen.Generate(genOpts)
     end)
     if not okObjects then
         warn("❌ Генерация объектов упала: " .. tostring(errObjects))
         releasePlayers()
         return
     end
+
+    WorldSession.ApplyBuildings(genOpts.buildings)
 
     if baseplate then
         baseplate:Destroy()
@@ -282,11 +315,13 @@ if not WorldFlag then
     local flag = Instance.new("BoolValue")
     flag.Name = "WorldGenerated_v2"
     flag:SetAttribute("ConfigStamp", stamp)
+    flag:SetAttribute("WorldSeed", math.floor(seed))
     flag.Parent = workspace
 
     print("✨ Мир успешно создан!")
     releasePlayers()
 else
     print("ℹ️ Мир уже существует. Пропускаю генерацию.")
+    WorldSession.ApplyBuildings(genOpts.buildings)
     releasePlayers()
 end

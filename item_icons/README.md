@@ -8,7 +8,7 @@ PNG для загрузки в Roblox (Asset Manager → Images / Decals):
 | `Stick.png` | Stick |
 | `FistWeapon.png` | FistWeapon |
 
-Куда вставлять: `src/items_config.json` → поле `"icon"` у нужного ItemId:
+Куда вставлять: `src/shared/items_config.json` → поле `"icon"` у нужного ItemId:
 
 ```json
 "Stick": {

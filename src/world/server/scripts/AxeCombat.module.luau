@@ -10,10 +10,11 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 local RunService = game:GetService("RunService")
 
-local ItemsConfig = require(ServerScriptService:WaitForChild("ItemsConfig"))
-local InventoryService = require(ServerScriptService:WaitForChild("InventoryService"))
+local ItemsConfig = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("ItemsConfig"))
+local InventoryService = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("InventoryService"))
 local ResourceRespawnManager = require(ServerScriptService:WaitForChild("ResourceRespawnManager"))
 local ToolHints = require(ServerScriptService:WaitForChild("ToolHints"))
+local WorldSession = require(ServerScriptService:WaitForChild("WorldSession"))
 -- TreeGolem НЕ require на загрузке: иначе AxeCombat может зависнуть на WaitForChild,
 -- FistWeapon (таймаут 10с) не вызовет Start() — рубка MegaTree молчит.
 
@@ -93,7 +94,7 @@ end
 
 local function megaTreeMaxHp(): number
 	local ok, cfg = pcall(function()
-		local ConfigLoader = require(ServerScriptService:WaitForChild("ConfigLoader"))
+		local ConfigLoader = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("ConfigLoader"))
 		return ConfigLoader.Get()
 	end)
 	if ok and cfg and cfg.props then
@@ -277,11 +278,14 @@ local function fallTree(tree: Model, attackerRoot: BasePart)
 	if not spawnedGolem then
 		dropSticksAtStump(stumpPos)
 	end
+	local naturalId = tree:GetAttribute(WorldSession.NaturalIdAttr())
+	WorldSession.MarkRemovedFromInstance(tree)
 	-- Респавн дерева всегда, даже если вместо Stick вылез TreeGolem.
 	ResourceRespawnManager.Enqueue(
 		"MegaTree",
 		originCF,
-		ResourceRespawnManager.MEGA_TREE_RESPAWN_TIME
+		ResourceRespawnManager.MEGA_TREE_RESPAWN_TIME,
+		if type(naturalId) == "string" then naturalId else nil
 	)
 	print("AxeCombat: MegaTree в очереди респавна", ResourceRespawnManager.MEGA_TREE_RESPAWN_TIME, "с")
 

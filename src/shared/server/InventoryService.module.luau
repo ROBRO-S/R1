@@ -9,7 +9,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local ItemsConfig = require(ServerScriptService:WaitForChild("ItemsConfig"))
+local ItemsConfig = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("ItemsConfig"))
 
 export type SlotStack = {
 	id: string,

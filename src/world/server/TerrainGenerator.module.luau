@@ -1,12 +1,32 @@
 local TerrainGenerator = {}
 
-function TerrainGenerator.Generate()
+-- genOpts: { seed: number?, rng: Random?, noiseSeedY: number?, noiseOffset2: number? }
+function TerrainGenerator.Generate(genOpts)
 	-- Создай Script в ServerScriptService
 	-- Этот скрипт будет запускаться ТОЛЬКО когда ты явно его вызовешь
 
-	local ConfigLoader = require(script.Parent:WaitForChild("ConfigLoader"))
+	local ConfigLoader = require(game:GetService("ServerScriptService"):WaitForChild("Shared"):WaitForChild("ConfigLoader"))
 	local cfg = ConfigLoader.Get()
 	local terrainCfg = cfg.terrain
+
+	genOpts = genOpts or {}
+	local seed = genOpts.seed
+	if typeof(seed) ~= "number" then
+		seed = terrainCfg.noise_seed_y or 0
+	end
+	local rng = genOpts.rng
+	if typeof(rng) ~= "Random" then
+		rng = Random.new(math.floor(seed))
+	end
+	-- Локальный override шума от Seed (кэш ConfigLoader не трогаем).
+	local noiseSeedY = genOpts.noiseSeedY
+	if typeof(noiseSeedY) ~= "number" then
+		noiseSeedY = seed
+	end
+	local noiseOffset2 = genOpts.noiseOffset2
+	if typeof(noiseOffset2) ~= "number" then
+		noiseOffset2 = 100 + (math.floor(seed) % 997)
+	end
 
 	local Terrain = workspace.Terrain
 	local MapSize = cfg.map_size
@@ -46,8 +66,8 @@ function TerrainGenerator.Generate()
 		local amplitude1 = terrainCfg.noise_amplitude_1
 		local amplitude2 = terrainCfg.noise_amplitude_2
 
-		local noise1 = math.noise(x * scale1, terrainCfg.noise_seed_y, z * scale1) * amplitude1
-		local noise2 = math.noise(x * scale2, terrainCfg.noise_offset_2, z * scale2) * amplitude2
+		local noise1 = math.noise(x * scale1, noiseSeedY, z * scale1) * amplitude1
+		local noise2 = math.noise(x * scale2, noiseOffset2, z * scale2) * amplitude2
 
 		return BaseHeight + noise1 + noise2
 	end
@@ -592,10 +612,10 @@ function TerrainGenerator.Generate()
 						local x = cursorX + inset
 						local z = cursorZ + inset
 						if spanX > 0 then
-							x += math.random() * spanX
+							x += rng:NextNumber() * spanX
 						end
 						if spanZ > 0 then
-							z += math.random() * spanZ
+							z += rng:NextNumber() * spanZ
 						end
 						consider(x, z, false)
 					end

@@ -9,10 +9,11 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
-local ItemsConfig = require(ServerScriptService:WaitForChild("ItemsConfig"))
-local InventoryService = require(ServerScriptService:WaitForChild("InventoryService"))
+local ItemsConfig = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("ItemsConfig"))
+local InventoryService = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("InventoryService"))
 local ResourceRespawnManager = require(ServerScriptService:WaitForChild("ResourceRespawnManager"))
 local ToolHints = require(ServerScriptService:WaitForChild("ToolHints"))
+local WorldSession = require(ServerScriptService:WaitForChild("WorldSession"))
 
 local TOOL_NAME = "Pickaxe"
 local ITEM_ID = "Pickaxe"
@@ -89,7 +90,7 @@ end
 
 local function mediumRockMaxHp(): number
 	local ok, cfg = pcall(function()
-		local ConfigLoader = require(ServerScriptService:WaitForChild("ConfigLoader"))
+		local ConfigLoader = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("ConfigLoader"))
 		return ConfigLoader.Get()
 	end)
 	if ok and cfg and cfg.props then
@@ -380,10 +381,13 @@ local function destroyRock(rock: BasePart)
 
 	spawnShards(center, color)
 	dropSmallRocks(center)
+	local naturalId = rock:GetAttribute(WorldSession.NaturalIdAttr())
+	WorldSession.MarkRemovedFromInstance(rock)
 	ResourceRespawnManager.Enqueue(
 		"MediumRock",
 		originCF,
-		ResourceRespawnManager.MEDIUM_ROCK_RESPAWN_TIME
+		ResourceRespawnManager.MEDIUM_ROCK_RESPAWN_TIME,
+		if type(naturalId) == "string" then naturalId else nil
 	)
 
 	rock:Destroy()

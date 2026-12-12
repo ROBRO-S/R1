@@ -1,0 +1,2 @@
+--!strict
+-- Каркас клиентского Lobby. UI пати — в LobbyParty.client.lua.

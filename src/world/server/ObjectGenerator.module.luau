@@ -1,11 +1,35 @@
 local ObjectGenerator = {}
 
-function ObjectGenerator.Generate()
-    local ConfigLoader = require(script.Parent:WaitForChild("ConfigLoader"))
+-- genOpts: { rng: Random?, removedNaturalIds: {string}?, buildings: {any}?, seed: number? }
+function ObjectGenerator.Generate(genOpts)
+    local ConfigLoader = require(game:GetService("ServerScriptService"):WaitForChild("Shared"):WaitForChild("ConfigLoader"))
     local cfg = ConfigLoader.Get()
     local props = cfg.props
     -- Пороги строго растут: тонкое < мега < ветка < камень < валун.
     local spawn = ConfigLoader.SpawnThresholds(cfg)
+
+    genOpts = genOpts or {}
+    local seed = genOpts.seed
+    if typeof(seed) ~= "number" then
+        seed = 0
+    end
+    local rng = genOpts.rng
+    if typeof(rng) ~= "Random" then
+        rng = Random.new(math.floor(seed))
+    end
+    local removedSet = {}
+    local removedList = genOpts.removedNaturalIds
+    if type(removedList) == "table" then
+        for _, id in ipairs(removedList) do
+            if type(id) == "string" and id ~= "" then
+                removedSet[id] = true
+            end
+        end
+    end
+    local buildings = genOpts.buildings
+    if type(buildings) ~= "table" then
+        buildings = {}
+    end
 
     local Terrain = workspace.Terrain
     local RepStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +50,10 @@ function ObjectGenerator.Generate()
     if occupancyCell <= 0 then
         warn("⚠️ occupancy_cell_size должен быть больше 0. Беру voxel_res.")
         occupancyCell = VoxelRes
+    end
+
+    local function makeNaturalId(kind, x, z)
+        return string.format("%s:%d:%d", kind, math.floor(x / occupancyCell), math.floor(z / occupancyCell))
     end
     if flatFraction <= 0.05 or flatFraction >= 1 then
         warn("⚠️ flatten_flat_fraction должен быть между 0 и 1. Беру 0.5.")
@@ -259,7 +287,7 @@ function ObjectGenerator.Generate()
             if turns > 24 then
                 turns = 24
             end
-            local spin = math.random() * math.pi * 2
+            local spin = rng:NextNumber() * math.pi * 2
             for turn = 1, turns do
                 local angle = spin + (turn / turns) * math.pi * 2
                 local px = x + math.cos(angle) * dist
@@ -712,7 +740,7 @@ function ObjectGenerator.Generate()
 
         local placeRot = rot
         if alignGround then
-            placeRot = yawOnNormal(spot.info.hit.Normal, math.random() * math.pi * 2)
+            placeRot = yawOnNormal(spot.info.hit.Normal, rng:NextNumber() * math.pi * 2)
         end
 
         local part = template:Clone()
@@ -737,10 +765,10 @@ function ObjectGenerator.Generate()
         stick.CanCollide = false
         stick.Parent = workspace
         -- Цилиндр вдоль X уже лежит плашмя. Крутим только по Y; tilt=0 — без задранного края.
-        local yaw = math.random() * math.pi * 2
+        local yaw = rng:NextNumber() * math.pi * 2
         local roll = 0
         if type(tilt) == "number" and tilt > 0 then
-            roll = math.rad(math.random(-tilt, tilt))
+            roll = math.rad(rng:NextInteger(-tilt, tilt))
         end
         local rot = CFrame.Angles(0, yaw, roll)
         if not seatInstance(stick, x, z, rot, groundY, false) then
@@ -753,17 +781,17 @@ function ObjectGenerator.Generate()
     end
 
     local function placeBesideStick(x, z, treeRadius)
-        if math.random() >= props.stick_beside_chance then
+        if rng:NextNumber() >= props.stick_beside_chance then
             return false
         end
         local stickRadius = math.max(besideSize[1], besideSize[3]) * 0.5
         local minDist = math.max(props.stick_beside_dist_min, treeRadius + stickRadius + exclusionRadius)
         local maxDist = math.max(props.stick_beside_dist_max, minDist)
         for _ = 1, 6 do
-            local angle = math.random() * math.pi * 2
+            local angle = rng:NextNumber() * math.pi * 2
             local dist = minDist
             if maxDist > minDist then
-                dist = minDist + math.random() * (maxDist - minDist)
+                dist = minDist + rng:NextNumber() * (maxDist - minDist)
             end
             local sx = x + math.cos(angle) * dist
             local sz = z + math.sin(angle) * dist
@@ -881,28 +909,37 @@ function ObjectGenerator.Generate()
                         if columnOk then
                             local worldX = rMin.X + (xi - 0.5) * VoxelRes
                             local worldZ = rMin.Z + (zi - 0.5) * VoxelRes
-                            local rand = math.random()
+                            local rand = rng:NextNumber()
 
                             -- 1. ТОНКИЕ ДЕРЕВЬЯ. Порог = вероятность thin_tree.
                             if rand < spawn.thin_tree then
                                 if ThinTreeTemplate then
-                                    local _, radius, px, pz, moved = placeModel(
-                                        ThinTreeTemplate,
-                                        props.thin_tree_scale,
-                                        worldX,
-                                        worldZ,
-                                        CFrame.new(),
-                                        thinRadius,
-                                        math.max(nearWaterThin, thinRadius),
-                                        "level",
-                                        false,
-                                        nil
-                                    )
-                                    if radius then
-                                        ThinTreeCount += 1
-                                        noteMove(moved)
-                                        if placeBesideStick(px, pz, radius) then
-                                            StickCount += 1
+                                    local naturalId = makeNaturalId("BigTree", worldX, worldZ)
+                                    if removedSet[naturalId] then
+                                        claim(worldX, worldZ, claimRadius(thinRadius))
+                                    else
+                                        local model, radius, px, pz, moved = placeModel(
+                                            ThinTreeTemplate,
+                                            props.thin_tree_scale,
+                                            worldX,
+                                            worldZ,
+                                            CFrame.new(),
+                                            thinRadius,
+                                            math.max(nearWaterThin, thinRadius),
+                                            "level",
+                                            false,
+                                            nil
+                                        )
+                                        if radius then
+                                            if model then
+                                                model.Name = "BigTree"
+                                                model:SetAttribute("NaturalId", makeNaturalId("BigTree", px, pz))
+                                            end
+                                            ThinTreeCount += 1
+                                            noteMove(moved)
+                                            if placeBesideStick(px, pz, radius) then
+                                                StickCount += 1
+                                            end
                                         end
                                     end
                                 end
@@ -910,21 +947,29 @@ function ObjectGenerator.Generate()
                             -- 2. МЕГА-ДЕРЕВЬЯ. Порог строго выше порога тонких деревьев.
                             elseif rand < spawn.mega_tree then
                                 if MegaTreeTemplate then
-                                    local _, radius, _, _, moved = placeModel(
-                                        MegaTreeTemplate,
-                                        props.mega_tree_scale,
-                                        worldX,
-                                        worldZ,
-                                        CFrame.new(),
-                                        megaRadius,
-                                        math.max(nearWaterMega, treeBaseRadius),
-                                        "level",
-                                        true,
-                                        prepareMega
-                                    )
-                                    if radius then
-                                        MegaTreeCount += 1
-                                        noteMove(moved)
+                                    local naturalId = makeNaturalId("MegaTree", worldX, worldZ)
+                                    if removedSet[naturalId] then
+                                        claim(worldX, worldZ, claimRadius(megaRadius))
+                                    else
+                                        local model, radius, px, pz, moved = placeModel(
+                                            MegaTreeTemplate,
+                                            props.mega_tree_scale,
+                                            worldX,
+                                            worldZ,
+                                            CFrame.new(),
+                                            megaRadius,
+                                            math.max(nearWaterMega, treeBaseRadius),
+                                            "level",
+                                            true,
+                                            prepareMega
+                                        )
+                                        if radius then
+                                            if model then
+                                                model:SetAttribute("NaturalId", makeNaturalId("MegaTree", px, pz))
+                                            end
+                                            MegaTreeCount += 1
+                                            noteMove(moved)
+                                        end
                                     end
                                 end
 
@@ -958,19 +1003,29 @@ function ObjectGenerator.Generate()
                             -- 5. ВАЛУНЫ. Порог строго выше мелких камней.
                             -- MediumRock — UnionOperation, ScaleTo к нему не применяется.
                             elseif rand < spawn.boulder then
-                                local rotX = math.rad(math.random(-props.boulder_tilt, props.boulder_tilt))
-                                local rotY = math.random() * math.pi * 2
-                                local rot = CFrame.Angles(rotX, rotY, 0)
-                                local part, moved = spawnPart(MediumRockTemplate, worldX, worldZ, rot, boulderColor, boulderRadius, false)
-                                if part then
-                                    part.Name = "MediumRock"
-                                    local rockHp = props.medium_rock_hp
-                                    if typeof(rockHp) ~= "number" or rockHp < 1 then
-                                        rockHp = 60
+                                local naturalId = makeNaturalId("MediumRock", worldX, worldZ)
+                                if removedSet[naturalId] then
+                                    claim(worldX, worldZ, claimRadius(boulderRadius))
+                                else
+                                    local tilt = props.boulder_tilt
+                                    if typeof(tilt) ~= "number" or tilt < 0 then
+                                        tilt = 0
                                     end
-                                    part:SetAttribute("HP", rockHp)
-                                    BoulderCount += 1
-                                    noteMove(moved)
+                                    local rotX = if tilt > 0 then math.rad(rng:NextInteger(-tilt, tilt)) else 0
+                                    local rotY = rng:NextNumber() * math.pi * 2
+                                    local rot = CFrame.Angles(rotX, rotY, 0)
+                                    local part, moved = spawnPart(MediumRockTemplate, worldX, worldZ, rot, boulderColor, boulderRadius, false)
+                                    if part then
+                                        part.Name = "MediumRock"
+                                        local rockHp = props.medium_rock_hp
+                                        if typeof(rockHp) ~= "number" or rockHp < 1 then
+                                            rockHp = 60
+                                        end
+                                        part:SetAttribute("HP", rockHp)
+                                        part:SetAttribute("NaturalId", makeNaturalId("MediumRock", part.Position.X, part.Position.Z))
+                                        BoulderCount += 1
+                                        noteMove(moved)
+                                    end
                                 end
                             end
                         end
@@ -993,6 +1048,11 @@ function ObjectGenerator.Generate()
         tick() - startTime, ThinTreeCount, MegaTreeCount, StickCount, RockCount, BoulderCount))
     print(string.format(" Площадок под деревья: %d | сдвинуто из занятой точки: %d | основание меша до %.0f",
         padsLeveled, movedCount, maxMeasured))
+
+    if #buildings > 0 then
+        print(string.format("ObjectGenerator: buildings queued for ApplyBuildings (%d)", #buildings))
+    end
+    return buildings
 end
 
 return ObjectGenerator

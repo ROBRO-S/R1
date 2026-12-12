@@ -6,7 +6,7 @@ local ToolHints = {}
 local Players = game:GetService("Players")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local InventoryService = require(ServerScriptService:WaitForChild("InventoryService"))
+local InventoryService = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("InventoryService"))
 
 local HINT_COOLDOWN = 1.5
 local MSG_AXE = "Use an Axe!"

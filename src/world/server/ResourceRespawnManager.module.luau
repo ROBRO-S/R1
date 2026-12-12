@@ -39,10 +39,25 @@ type QueueEntry = {
 	assetName: string,
 	originCFrame: CFrame,
 	readyAt: number,
+	naturalId: string?,
 }
 
 local queue: { QueueEntry } = {}
 local started = false
+
+local worldSessionMod: any = nil
+local function getWorldSession(): any
+	if worldSessionMod then
+		return worldSessionMod
+	end
+	local ok, mod = pcall(function()
+		return require(ServerScriptService:WaitForChild("WorldSession", 5))
+	end)
+	if ok then
+		worldSessionMod = mod
+	end
+	return worldSessionMod
+end
 
 local BLOCKING_NAMES: { [string]: number } = {
 	MegaTree = 18,
@@ -55,13 +70,33 @@ local BLOCKING_NAMES: { [string]: number } = {
 
 local function configProps(): (any, any)
 	local ok, cfg = pcall(function()
-		local ConfigLoader = require(ServerScriptService:WaitForChild("ConfigLoader"))
+		local ConfigLoader = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("ConfigLoader"))
 		return ConfigLoader.Get()
 	end)
 	if ok and cfg then
 		return cfg, cfg.props or {}
 	end
 	return nil, {}
+end
+
+local function occupancyCell(): number
+	local cfg = select(1, configProps())
+	if cfg and typeof(cfg.occupancy_cell_size) == "number" and cfg.occupancy_cell_size > 0 then
+		return cfg.occupancy_cell_size
+	end
+	return 4
+end
+
+local function assignNaturalId(inst: Instance, kind: string, x: number, z: number, clearedId: string?)
+	local session = getWorldSession()
+	if not session then
+		return
+	end
+	if type(clearedId) == "string" and clearedId ~= "" then
+		session.ClearRemoved(clearedId)
+	end
+	local id = session.MakeNaturalId(kind, x, z, occupancyCell())
+	inst:SetAttribute(session.NaturalIdAttr(), id)
 end
 
 local function megaTreeMaxHp(): number
@@ -305,7 +340,7 @@ local function tweenEmerge(model: Model, finalPivot: CFrame)
 	end
 end
 
-local function spawnMegaTree(origin: CFrame): boolean
+local function spawnMegaTree(origin: CFrame): (boolean, Model?, number?, number?)
 	local assets = ReplicatedStorage:FindFirstChild("assets")
 	local template = assets and assets:FindFirstChild("MegaTree")
 	if not (template and template:IsA("Model")) then
@@ -372,7 +407,7 @@ local function spawnMegaTree(origin: CFrame): boolean
 		x,
 		z
 	))
-	return true
+	return true, model, x, z
 end
 
 local function seatPartOnGround(part: BasePart, position: Vector3, rot: CFrame)
@@ -440,7 +475,7 @@ local function prepareBigTree(model: Model)
 	model:SetAttribute("HoldGatherAttached", nil)
 end
 
-local function spawnBigTree(origin: CFrame): boolean
+local function spawnBigTree(origin: CFrame): (boolean, Model?, number?, number?)
 	local assets = ReplicatedStorage:FindFirstChild("assets")
 	local template = assets and assets:FindFirstChild("BigTree")
 	if not (template and template:IsA("Model")) then
@@ -499,10 +534,10 @@ local function spawnBigTree(origin: CFrame): boolean
 		x,
 		z
 	))
-	return true
+	return true, model, x, z
 end
 
-local function spawnMediumRock(origin: CFrame): boolean
+local function spawnMediumRock(origin: CFrame): (boolean, BasePart?, number?, number?)
 	local assets = ReplicatedStorage:FindFirstChild("assets")
 	local template = assets and assets:FindFirstChild("MediumRock")
 	if not (template and template:IsA("BasePart")) then
@@ -555,18 +590,34 @@ local function spawnMediumRock(origin: CFrame): boolean
 		x,
 		z
 	))
-	return true
+	return true, part, x, z
 end
 
 local function trySpawn(entry: QueueEntry): boolean
+	local ok: boolean
+	local inst: Instance?
+	local x: number?
+	local z: number?
 	if entry.assetName == "MegaTree" then
-		return spawnMegaTree(entry.originCFrame)
+		ok, inst, x, z = spawnMegaTree(entry.originCFrame)
+		if ok and inst and x and z then
+			assignNaturalId(inst, "MegaTree", x, z, entry.naturalId)
+		end
+		return ok
 	end
 	if entry.assetName == "BigTree" then
-		return spawnBigTree(entry.originCFrame)
+		ok, inst, x, z = spawnBigTree(entry.originCFrame)
+		if ok and inst and x and z then
+			assignNaturalId(inst, "BigTree", x, z, entry.naturalId)
+		end
+		return ok
 	end
 	if entry.assetName == "MediumRock" then
-		return spawnMediumRock(entry.originCFrame)
+		ok, inst, x, z = spawnMediumRock(entry.originCFrame)
+		if ok and inst and x and z then
+			assignNaturalId(inst, "MediumRock", x, z, entry.naturalId)
+		end
+		return ok
 	end
 	-- Позже: Stick / SmallRock.
 	warn("ResourceRespawnManager: неизвестный ассет", entry.assetName)
@@ -587,11 +638,12 @@ local function processTick()
 	end
 end
 
-function ResourceRespawnManager.Enqueue(assetName: string, originCFrame: CFrame, delaySec: number)
+function ResourceRespawnManager.Enqueue(assetName: string, originCFrame: CFrame, delaySec: number, naturalId: string?)
 	table.insert(queue, {
 		assetName = assetName,
 		originCFrame = originCFrame,
 		readyAt = os.clock() + math.max(0, delaySec),
+		naturalId = naturalId,
 	})
 	ResourceRespawnManager.Start()
 end

@@ -5,69 +5,78 @@ alwaysApply: true
 
 # R1 (Rojo 7.7, Luau, Aftman)
 
-Survival-карта в духе Don't Starve. Код только в Git; Studio не править. Синк: `rojo serve` + `default.project.json`. Рантайм-библиотек нет: нет `wally.toml`, Matter/ECS и пакетов. В `docs/TD.md` они только как план.
+Survival-карта в духе Don't Starve. Код только в Git; Studio не править. Два плейса одного Experience: Lobby (`129466634376324`) и World1 (`105791878109375`). Синк: `rojo serve` / `rojo serve world.project.json` (World1; `default.project.json` = копия world) или `rojo serve lobby.project.json` (Lobby). Рантайм-библиотек нет: нет `wally.toml`, Matter/ECS и пакетов. В `docs/TD.md` они только как план.
 
-В `default.project.json` у сервисов и у `StarterPlayerScripts` нужен `$className` — иначе клиентские LocalScript могут не попасть в Test. Общие клиентские модули класть в `ReplicatedStorage.Shared` (не в `StarterPlayerScripts`), иначе LocalScript может зависнуть на `require` до создания UI.
+Диск: `src/shared` (общие модули/конфиги), `src/world` (выживание), `src/lobby` (сбор пати + телепорт). В project.json у сервисов и у `StarterPlayerScripts` нужен `$className` — иначе клиентские LocalScript могут не попасть в Test. Общие клиентские модули класть в `ReplicatedStorage.Shared` (не в `StarterPlayerScripts`), иначе LocalScript может зависнуть на `require` до создания UI. Общие серверные модули — в `ServerScriptService.Shared`. **Lobby** (`lobby.project.json`) синкает `PlacesConfig`, `WorldSaveService`, `LobbyIsland`, party-сервис/UI и `ReplicatedStorage.assets` из `src/lobby/assets` + деревья/камни из `src/world/assets` — без крафта, инвентаря, HP, items/craft config.
 
 ## Карта
 
 | Путь | В игре | Роль |
 |---|---|---|
-| `src/server/scripts/Main.server.lua` | `ServerScriptService.Main` (Script) | Старт: флаг мира, генераторы, спавн после готовности, тестовый `TrainingDummy` |
-| `src/server/scripts/ConfigLoader.module.luau` | `ServerScriptService.ConfigLoader` | Чтение `biome_config`, fallback, пороги спавна |
-| `src/server/scripts/ItemsConfig.module.luau` | `ServerScriptService.ItemsConfig` | `items_config`: melee/resource, `GetItem` / `GetMelee` / `TreeDamage` / `RockDamage` / `SwingAnimation` |
-| `src/server/scripts/InventoryService.module.luau` | `ServerScriptService.InventoryService` | Сессия слотов+стаков, InvState, DataStore, Add/Drop/Move/Count/Consume, remotes |
-| `src/server/scripts/CraftService.module.luau` | `ServerScriptService.CraftService` | Крафт: проверка рецепта, ConsumeItem → AddItem |
-| `src/server/scripts/Craft.server.lua` | `ServerScriptService.CraftBoot` | Тонкий boot → `CraftService.Start()` |
-| `src/server/scripts/CombatDefence.module.luau` | `ServerScriptService.CombatDefence` | Щит/defence; `ApplyDamage` (блок → HP); атрибуты `Defence`/`MaxDefence` |
-| `src/server/scripts/TrainingDummy.module.luau` | `ServerScriptService.TrainingDummy` | Тестовый манекен 200 HP, AI-удар, `ShowMobHealthBar` |
-| `src/server/scripts/TreeGolem.module.luau` | `ServerScriptService.TreeGolem` | Мини-босс из MegaTree: шанс вместо Stick, walk/death через Humanoid.Animator, chase по зазору до меша, удар-заглушка |
-| `src/server/scripts/WorldLoot.server.lua` | `ServerScriptService.WorldLoot` | ProximityPrompt на Stick/SmallRock/FistWeapon/Axe/Pickaxe/дроп; `SpawnWorldLoot` |
-| `src/server/TerrainGenerator.module.luau` | `ServerScriptService.TerrainGenerator` | Воксельный рельеф и пруды |
-| `src/server/ObjectGenerator.module.luau` | `ServerScriptService.ObjectGenerator` | Деревья, ветки, камни; MediumRock с атрибутом `HP` |
-| `src/server/ResourceRespawnManager.module.luau` | `ServerScriptService.ResourceRespawnManager` | Очередь респавна (1/тик): MegaTree 90с, BigTree 60с, MediumRock 60с |
-| `src/server/scripts/FistWeapon.server.lua` | `ServerScriptService.FistWeapon` | Tool кастетов + held-Tool (ресурсы/Axe/Pickaxe); weld; бой кулаков; экип; старт Axe/Pickaxe/BigTreeGather |
-| `src/server/scripts/AxeCombat.module.luau` | `ServerScriptService.AxeCombat` | Топор: мобы (`ShowMobHealthBar`) + рубка MegaTree (хит по мешу/`megaVisualAxis`, не Soil), вал → Stick или TreeGolem; подсказка по скале |
-| `src/server/scripts/AxeCombat.server.lua` | `ServerScriptService.AxeCombatBoot` | Тонкий boot → `AxeCombat.Start()` |
-| `src/server/scripts/PickaxeCombat.module.luau` | `ServerScriptService.PickaxeCombat` | Кирка: манекен + MediumRock; `Use an Axe!` только у MegaTree по `megaVisualAxis` |
-| `src/server/scripts/PickaxeCombat.server.lua` | `ServerScriptService.PickaxeCombatBoot` | Тонкий boot → `PickaxeCombat.Start()` |
-| `src/server/scripts/HoldGather.module.luau` | `ServerScriptService.HoldGather` | Общий hold-E: якорь у основания, анимация сбора, sway, ProximityPrompt (BigTree → ягоды) |
-| `src/server/scripts/BigTreeGather.module.luau` | `ServerScriptService.BigTreeGather` | Hold E на BigTree → Stick x2–3 **в инвентарь** + респавн 60с |
-| `src/server/scripts/BigTreeGather.server.lua` | `ServerScriptService.BigTreeGatherBoot` | Тонкий boot → `BigTreeGather.Start()` |
-| `src/server/scripts/ToolHints.module.luau` | `ServerScriptService.ToolHints` | Англ. подсказки «не тот инструмент», антиспам 1.5с → remote `ToolHint` |
-| `src/biome_config.json` | `ReplicatedStorage.biome_config` (StringValue) | Числа генерации + `mega_tree_hp` / `medium_rock_hp` + `mobs.tree_golem`. `syncRules.use = "text"` |
-| `src/items_config.json` | `ReplicatedStorage.items_config` (StringValue) | Предметы: kind, display_name, icon, max_stack, melee-статы… + заглушка `MetalPiece` |
-| `src/craft_config.json` | `ReplicatedStorage.craft_config` (StringValue) | Категории/рецепты крафта. `syncRules.use = "text"` |
+| `src/world/server/scripts/Main.server.lua` | `ServerScriptService.Main` (Script) | World: TeleportData/Seed → генераторы, флаг мира, спавн, `TrainingDummy` |
+| `src/world/server/scripts/WorldSession.module.luau` | `ServerScriptService.WorldSession` | Сессия мира: Seed, RemovedNaturalIds/Buildings, MarkRemoved, автосейв |
+| `src/lobby/server/Main.server.lua` | `ServerScriptService.Main` (Script) | Lobby: `LobbyIsland` → спавн в лесу + boot `LobbyPartyService` |
+| `src/lobby/server/LobbyIsland.module.luau` | `ServerScriptService.LobbyIsland` | Квадратный остров 500² @ Y≈200: Terrain, MegaTree/камни, костёр, забор+барьер, тропинка, небо в коде |
+| `src/lobby/assets/*` | `ReplicatedStorage.assets` (lobby_*) | `lobby_campfire`, `lobby_zabor` (+ `lobby_sky_multiroot` не в project — multi-root) |
+| `src/lobby/server/LobbyPartyService.module.luau` | `ServerScriptService.LobbyPartyService` | Пати до 4, сейв хоста, телепорт/mock; плиты Create/Load временно выкл. |
+| `src/lobby/client/LobbyParty.client.lua` | `StarterPlayerScripts.LobbyParty` | UI слотов мира, Start, toast |
+| `src/shared/server/ConfigLoader.module.luau` | `ServerScriptService.Shared.ConfigLoader` | Чтение `biome_config`, fallback, пороги спавна |
+| `src/shared/server/ItemsConfig.module.luau` | `ServerScriptService.Shared.ItemsConfig` | `items_config`: melee/resource, `GetItem` / `GetMelee` / `TreeDamage` / `RockDamage` / `SwingAnimation` |
+| `src/shared/server/InventoryService.module.luau` | `ServerScriptService.Shared.InventoryService` | Сессия слотов+стаков, InvState, DataStore, Add/Drop/Move/Count/Consume, remotes |
+| `src/shared/server/WorldSaveService.module.luau` | `ServerScriptService.Shared.WorldSaveService` | Слоты миров (3), Seed, ServerCodes, дельта мира, DataStore `R1_Worlds_v1` |
+| `src/shared/PlacesConfig.module.luau` | `ReplicatedStorage.Shared.PlacesConfig` | PlaceId Lobby / World1, `DEBUG_MOCK_TELEPORT`, party constants |
+| `src/world/server/scripts/CraftService.module.luau` | `ServerScriptService.CraftService` | Крафт: проверка рецепта, ConsumeItem → AddItem |
+| `src/world/server/scripts/Craft.server.lua` | `ServerScriptService.CraftBoot` | Тонкий boot → `CraftService.Start()` |
+| `src/world/server/scripts/CombatDefence.module.luau` | `ServerScriptService.CombatDefence` | Щит/defence; `ApplyDamage` (блок → HP); атрибуты `Defence`/`MaxDefence` |
+| `src/world/server/scripts/TrainingDummy.module.luau` | `ServerScriptService.TrainingDummy` | Тестовый манекен 200 HP, AI-удар, `ShowMobHealthBar` |
+| `src/world/server/scripts/TreeGolem.module.luau` | `ServerScriptService.TreeGolem` | Мини-босс из MegaTree: шанс вместо Stick, walk/death через Humanoid.Animator, chase по зазору до меша, удар-заглушка |
+| `src/world/server/scripts/WorldLoot.server.lua` | `ServerScriptService.WorldLoot` | ProximityPrompt на Stick/SmallRock/FistWeapon/Axe/Pickaxe/дроп; `SpawnWorldLoot` |
+| `src/world/server/TerrainGenerator.module.luau` | `ServerScriptService.TerrainGenerator` | Воксельный рельеф и пруды; `Generate(genOpts)` Seed/`Random` |
+| `src/world/server/ObjectGenerator.module.luau` | `ServerScriptService.ObjectGenerator` | Деревья/камни по Seed; `NaturalId`; skip `RemovedNaturalIds` |
+| `src/world/server/ResourceRespawnManager.module.luau` | `ServerScriptService.ResourceRespawnManager` | Очередь респавна (1/тик): MegaTree 90с, BigTree 60с, MediumRock 60с; ClearRemoved |
+| `src/world/server/scripts/FistWeapon.server.lua` | `ServerScriptService.FistWeapon` | Tool кастетов + held-Tool (ресурсы/Axe/Pickaxe); weld; бой кулаков; экип; старт Axe/Pickaxe/BigTreeGather |
+| `src/world/server/scripts/AxeCombat.module.luau` | `ServerScriptService.AxeCombat` | Топор: мобы (`ShowMobHealthBar`) + рубка MegaTree (хит по мешу/`megaVisualAxis`, не Soil), вал → Stick или TreeGolem; подсказка по скале |
+| `src/world/server/scripts/AxeCombat.server.lua` | `ServerScriptService.AxeCombatBoot` | Тонкий boot → `AxeCombat.Start()` |
+| `src/world/server/scripts/PickaxeCombat.module.luau` | `ServerScriptService.PickaxeCombat` | Кирка: манекен + MediumRock; `Use an Axe!` только у MegaTree по `megaVisualAxis` |
+| `src/world/server/scripts/PickaxeCombat.server.lua` | `ServerScriptService.PickaxeCombatBoot` | Тонкий boot → `PickaxeCombat.Start()` |
+| `src/world/server/scripts/HoldGather.module.luau` | `ServerScriptService.HoldGather` | Общий hold-E: якорь у основания, анимация сбора, sway, ProximityPrompt (BigTree → ягоды) |
+| `src/world/server/scripts/BigTreeGather.module.luau` | `ServerScriptService.BigTreeGather` | Hold E на BigTree → Stick x2–3 **в инвентарь** + респавн 60с |
+| `src/world/server/scripts/BigTreeGather.server.lua` | `ServerScriptService.BigTreeGatherBoot` | Тонкий boot → `BigTreeGather.Start()` |
+| `src/world/server/scripts/ToolHints.module.luau` | `ServerScriptService.ToolHints` | Англ. подсказки «не тот инструмент», антиспам 1.5с → remote `ToolHint` |
+| `src/world/biome_config.json` | `ReplicatedStorage.biome_config` (StringValue) | Числа генерации + `mega_tree_hp` / `medium_rock_hp` + `mobs.tree_golem`. `syncRules.use = "text"` |
+| `src/shared/items_config.json` | `ReplicatedStorage.items_config` (StringValue) | Предметы: kind, display_name, icon, max_stack, melee-статы… + заглушка `MetalPiece` |
+| `src/shared/craft_config.json` | `ReplicatedStorage.craft_config` (StringValue) | Категории/рецепты крафта. `syncRules.use = "text"` |
 | `src/shared/ItemCatalog.module.luau` | `ReplicatedStorage.Shared.ItemCatalog` | Клиентское чтение имён/иконок из `items_config` |
 | `src/shared/ItemIcon.module.luau` | `ReplicatedStorage.Shared.ItemIcon` | Иконка слота: `rbxassetid` или ViewportFrame |
 | `src/shared/CraftCatalog.module.luau` | `ReplicatedStorage.Shared.CraftCatalog` | Рецепты + preview урона/скорости для UI крафта (клиент и сервер) |
 | `src/shared/HealthBar.module.luau` | `ReplicatedStorage.Shared.HealthBar` | Пиксельная шкала HP/Defence (сердце/щит, ghost-deplete, label `cur/max`) |
 | `src/shared/BossHealthBar.module.luau` | `ReplicatedStorage.Shared.BossHealthBar` | Верхний бар miniboss/boss (картинка или procedural) |
 | `ui_icons/*.png` | не синкается | UI-исходники (BossHealthBar) → upload → `boss_bar_image` в JSON |
-| `src/assets/*.rbxm` | `ReplicatedStorage.assets` | `BigTree`, `MegaTree`, `TreeGolem` (Model); `SmallRock`, `MediumRock` (Union); `fistweapon_A`, `Axe`, `Pickaxe` |
+| `src/world/assets/*.rbxm` | `ReplicatedStorage.assets` | `BigTree`, `MegaTree`, `TreeGolem` (Model); `SmallRock`, `MediumRock` (Union); `fistweapon_A`, `Axe`, `Pickaxe` |
 | `item_icons/*.png` | не синкается | Исходники иконок для загрузки в Roblox → `icon` в JSON |
-| `src/client/Inventory.client.lua` | `StarterPlayerScripts.Inventory` | Хотбар 9 + рюкзак 20 справа; стаки; G/drag дроп; toggle экипа |
-| `src/client/Craft.client.lua` | `StarterPlayerScripts.Craft` | Меню крафта слева от рюкзака (B); Weapons; деталь + Craft |
-| `src/client/Health.client.lua` | `StarterPlayerScripts.Health` | HP + Defence игрока над хотбаром |
-| `src/client/MobHealth.client.lua` | `StarterPlayerScripts.MobHealth` | HP: `MobTier=ordinary` над головой; `miniboss`/`boss` сверху экрана; цифры урона у всех |
-| `src/client/WorldItemHover.client.lua` | `StarterPlayerScripts.WorldItemHover` | Подсказка иконка+имя при наведении на лут |
-| `src/client/FistStance.client.lua` | `StarterPlayerScripts.FistStance` | Стойка/блок/комбо FistWeapon; ЛКМ атака, ПКМ блок |
-| `src/client/AxeCombat.client.lua` | `StarterPlayerScripts.AxeCombat` | Анимация удара топора + `AxeAttack` |
-| `src/client/PickaxeCombat.client.lua` | `StarterPlayerScripts.PickaxeCombat` | Анимация кирки из `SwingAnimation` / JSON + `PickaxeAttack` |
-| `src/client/ToolHint.client.lua` | `StarterPlayerScripts.ToolHint` | UI: `Use an Axe!` / `Use a Pickaxe!` |
-| `src/client/TreeGolemAnim.client.lua` | `StarterPlayerScripts.TreeGolemAnim` | Клиент: гасит Mixamo root-motion у `mixamorig:Hips` (Transform не реплицируется) |
+| `src/world/client/Inventory.client.lua` | `StarterPlayerScripts.Inventory` | Хотбар 9 + рюкзак 20 справа; стаки; G/drag дроп; toggle экипа |
+| `src/world/client/Craft.client.lua` | `StarterPlayerScripts.Craft` | Меню крафта слева от рюкзака (B); Weapons; деталь + Craft |
+| `src/world/client/Health.client.lua` | `StarterPlayerScripts.Health` | HP + Defence игрока над хотбаром |
+| `src/world/client/MobHealth.client.lua` | `StarterPlayerScripts.MobHealth` | HP: `MobTier=ordinary` над головой; `miniboss`/`boss` сверху экрана; цифры урона у всех |
+| `src/world/client/WorldItemHover.client.lua` | `StarterPlayerScripts.WorldItemHover` | Подсказка иконка+имя при наведении на лут |
+| `src/world/client/FistStance.client.lua` | `StarterPlayerScripts.FistStance` | Стойка/блок/комбо FistWeapon; ЛКМ атака, ПКМ блок |
+| `src/world/client/AxeCombat.client.lua` | `StarterPlayerScripts.AxeCombat` | Анимация удара топора + `AxeAttack` |
+| `src/world/client/PickaxeCombat.client.lua` | `StarterPlayerScripts.PickaxeCombat` | Анимация кирки из `SwingAnimation` / JSON + `PickaxeAttack` |
+| `src/world/client/ToolHint.client.lua` | `StarterPlayerScripts.ToolHint` | UI: `Use an Axe!` / `Use a Pickaxe!` |
+| `src/world/client/TreeGolemAnim.client.lua` | `StarterPlayerScripts.TreeGolemAnim` | Клиент: гасит Mixamo root-motion у `mixamorig:Hips` (Transform не реплицируется) |
+| `src/lobby/client/Lobby.client.lua` | `StarterPlayerScripts.Lobby` | Каркас клиентского Lobby (пати — `LobbyParty`) |
 | `PROGRESS.md` | не синкается | Трекер прогресса: сделано / не сделано |
 | `docs/`, `GDD.md`, `README.md` | не синкаются | Дизайн. Геймплей оттуда не считать сделанным |
 
-`require` идёт по инстансам в `ServerScriptService` / `ReplicatedStorage`, не по папкам на диске: `Main` → `SSS.TerrainGenerator`, бой → `SSS.ItemsConfig` / `SSS.InventoryService` / `SSS.AxeCombat` / `SSS.PickaxeCombat` / `SSS.CombatDefence`, крафт → `SSS.CraftService` + `RS.Shared.CraftCatalog`, клиент → `ReplicatedStorage.Shared.ItemCatalog` / `HealthBar` / `CraftCatalog`.
+`require` идёт по инстансам в `ServerScriptService` / `ReplicatedStorage`, не по папкам на диске: `Main` → `SSS.TerrainGenerator`, общие серверные → `SSS.Shared.ItemsConfig` / `SSS.Shared.InventoryService` / `SSS.Shared.ConfigLoader`, бой → `SSS.AxeCombat` / `SSS.PickaxeCombat` / `SSS.CombatDefence`, крафт → `SSS.CraftService` + `RS.Shared.CraftCatalog`, клиент → `ReplicatedStorage.Shared.ItemCatalog` / `HealthBar` / `CraftCatalog` / `PlacesConfig`.
 
-Рантайм (создаёт сервер, в Git нет): `ReplicatedStorage.Remotes` (`EquipSlot`, `DropSlot`, `MoveSlot`, `CraftItem`, `FistBlock`, `FistAttack`, `AxeAttack`, `PickaxeAttack`, `ToolHint`); у игрока `InvState` (`SlotN` StringValue + атрибут `Count`, `Equipped` IntValue).
+Рантайм (создаёт сервер, в Git нет): `ReplicatedStorage.Remotes` (`EquipSlot`, `DropSlot`, `MoveSlot`, `CraftItem`, `FistBlock`, `FistAttack`, `AxeAttack`, `PickaxeAttack`, `ToolHint`; Lobby: `PartyOpenUI`, `PartySlotsUpdate`, `PartySelectSlot`, `PartySetName`, `PartyStart`, `PartyToast`); у игрока `InvState` (`SlotN` StringValue + атрибут `Count`, `Equipped` IntValue).
 
 ## Модули и сеть
 
-Паттерн модуля: `local Foo = {}` → `function Foo.Method()` → `return Foo`. Точка входа генератора — `Generate()`. Конфиг мира — `ConfigLoader.Get()` (кэш на процесс) и `ConfigLoader.SpawnThresholds(cfg)` (накопленные пороги `thin < mega < stick < rock < boulder`). Конфиг предметов — `ItemsConfig.Get()` / `GetMelee` / `GetItem` / `MaxStack` / `DisplayName` / `TreeDamage` / `RockDamage` / `SwingAnimation`. Крафт — `CraftCatalog.GetRecipe` / `GetCategories`; сервер `CraftService.Craft` + `InventoryService.CountItem` / `ConsumeItem`.
+Паттерн модуля: `local Foo = {}` → `function Foo.Method()` → `return Foo`. Точка входа генератора — `Generate(genOpts?)` (`seed` / `rng` / `removedNaturalIds`). Конфиг мира — `ConfigLoader.Get()` (кэш на процесс) и `ConfigLoader.SpawnThresholds(cfg)` (накопленные пороги `thin < mega < stick < rock < boulder`). Конфиг предметов — `ItemsConfig.Get()` / `GetMelee` / `GetItem` / `MaxStack` / `DisplayName` / `TreeDamage` / `RockDamage` / `SwingAnimation`. Крафт — `CraftCatalog.GetRecipe` / `GetCategories`; сервер `CraftService.Craft` + `InventoryService.CountItem` / `ConsumeItem`. Миры — `WorldSaveService` + `WorldSession`.
 
-Имена файлов Rojo: `*.server.lua` = Script, `*.client.lua` = LocalScript, `*.module.luau` = ModuleScript. Инстансы ассетов и клонов называются как файл/шаблон (`MegaTree`, `Stick`, `fistweapon_A`, `Axe`, `Pickaxe`, `TreeGolem`). Комментарии по-русски. UI `display_name`, крафт и подсказки ToolHint — **английский** (`Fist Weapon`, `Stick`, `Rock`, `Axe`, `Pickaxe`, `Metal Piece`, `Weapons`, `Craft`, `Use an Axe!`). В новых и редактируемых модулях — Luau + `--!strict`. Отступы смешанные: табы в `TerrainGenerator`, `ConfigLoader`, `ItemsConfig`, `InventoryService`, `CraftService`, `CraftCatalog`, `Inventory`, `Craft`, `Health`, `MobHealth`, `HealthBar`, `BossHealthBar`, `FistStance`, `FistWeapon`, `WorldLoot`, `AxeCombat`, `PickaxeCombat`, `ToolHints`, `HoldGather`, `BigTreeGather`, `CombatDefence`, `TrainingDummy`, `TreeGolem`, `TreeGolemAnim`; 4 пробела в `Main` и `ObjectGenerator` — в файле не переключать.
+Имена файлов Rojo: `*.server.lua` = Script, `*.client.lua` = LocalScript, `*.module.luau` = ModuleScript. Инстансы ассетов и клонов называются как файл/шаблон (`MegaTree`, `Stick`, `fistweapon_A`, `Axe`, `Pickaxe`, `TreeGolem`). Комментарии по-русски. UI `display_name`, крафт и подсказки ToolHint — **английский** (`Fist Weapon`, `Stick`, `Rock`, `Axe`, `Pickaxe`, `Metal Piece`, `Weapons`, `Craft`, `Use an Axe!`). В новых и редактируемых модулях — Luau + `--!strict`. Отступы смешанные: табы в `TerrainGenerator`, `ConfigLoader`, `ItemsConfig`, `InventoryService`, `WorldSaveService`, `WorldSession`, `LobbyPartyService`, `CraftService`, `CraftCatalog`, `Inventory`, `Craft`, `Health`, `MobHealth`, `HealthBar`, `BossHealthBar`, `FistStance`, `FistWeapon`, `WorldLoot`, `AxeCombat`, `PickaxeCombat`, `ToolHints`, `HoldGather`, `BigTreeGather`, `CombatDefence`, `TrainingDummy`, `TreeGolem`, `TreeGolemAnim`, `LobbyParty`; 4 пробела в `Main` и `ObjectGenerator` — в файле не переключать.
 
 Спавн: в начале `Main` сразу `Players.CharacterAutoLoads = false`; после готовности мира — прозрачный `SpawnLocation` без коллизии над рельефом, `LoadCharacter`, затем снова `CharacterAutoLoads = true`. Поднимать персонажа только если он застрял под землёй, не ставить на невидимую полку. Рядом со спавном `Main` ставит `workspace.TrainingDummy` (Humanoid 200 HP; после смерти пересоздаётся).
 
@@ -138,11 +147,13 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 
 ## Что уже работает
 
-1. **Старт.** `workspace.WorldGenerated_v2` (`BoolValue`, атрибут `ConfigStamp`). Нет флага или штамп не совпал → стереть пропы (`BigTree`, `thin_tree`, `Stick`, `SmallRock`, `MediumRock`, `MegaTree`, `TreeGolem`), `Terrain:Clear()`, заново ландшафт и объекты.
-2. **Рельеф.** `math.noise`, два октава. Высота = `base_height + noise`. Скала выше `rock_level`; суша — `grass_coverage` Grass, остальное Ground. `grass_height` → Terrain.GrassLength. Генерация на `map_size + 2*edge_margin`. Baseplate удаляется.
+1. **Старт.** `WorldSession.Bootstrap` читает `TeleportData` (`HostUserId`, `SlotId`, `BiomeName`) или Studio-фоллбэк `Seed=12345`. `workspace.WorldGenerated_v2` (`ConfigStamp` включает Seed). Нет флага или штамп не совпал → стереть пропы, `Terrain:Clear()`, заново ландшафт и объекты по Seed.
+2. **Рельеф.** `math.noise` с `noiseSeedY`/`noiseOffset2` от Seed; пруды через `Random`. Высота = `base_height + noise`. Скала выше `rock_level`; суша — `grass_coverage` Grass, остальное Ground. Генерация на `map_size + 2*edge_margin`.
 3. **Пруды.** Естественные ямы + добор; `pond_density = 0` отключает добор.
-4. **Пропы.** Шансы = доля клеток. Посадка лучом. Сетка занятости + `exclusion_radius`. Уклон → flatten диск. SmallRock без крена (нормаль); MediumRock — `boulder_tilt` + атрибут `HP`.
+4. **Пропы.** Шансы = доля клеток + `Random(seed+1)`. `NaturalId` на BigTree/MegaTree/MediumRock; skip по `RemovedNaturalIds`. SmallRock без крена; MediumRock — `boulder_tilt` + `HP`.
 5. **Спавн игрока.** После готовности мира; `TrainingDummy` у спавна.
+5b. **Лобби.** Квадратный остров (`LobbyIsland`: FillRegion 500² @ Y≈200, только MegaTree + камни, костёр в центре, `lobby_zabor` на краю + невидимый барьер, тропинка Ground, спавн в лесу → костёр). Небо собирается в коде (multi-root sky rbxm Rojo не синкает). Пати UI есть, плиты Create/Load временно выкл. `WorldSaveService`, телепорт / `DEBUG_MOCK_TELEPORT`.
+5c. **Сейв дельты.** Рубка/сбор → `MarkRemoved`; респавн → `ClearRemoved`; `BindToClose` / последний игрок → `SaveWorldDelta`.
 6. **Инвентарь.** Хотбар+рюкзак справа, стаки, экип/toggle, G/drag дроп, DataStore вне Studio; старт: FistWeapon слот 1, Axe слот 2, Pickaxe слот 3.
 7. **Крафт.** B → меню Weapons + деталь рецепта; Axe/Pickaxe/FistWeapon; сервер `CraftItem`.
 8. **Лут мира.** E подбор Stick/SmallRock/Axe/Pickaxe/FistWeapon; дроп обратно в мир; hover-подсказка.
@@ -154,4 +165,4 @@ Survival-карта в духе Don't Starve. Код только в Git; Studio
 14. **HP UI.** Игрок — шкалы над хотбаром; обычные мобы — бар с первого удара + цифры урона (`ShowMobHealthBar`).
 15. **TreeGolem.** Шанс после валки MegaTree; chase по зазору до меша + client root-motion cancel; walk/death анимы; удар-заглушка без урона; верхний miniboss-бар.
 
-Не сделано: кусты ягод (через `HoldGather`), прочие категории крафта, добыча/спавн `MetalPiece` в мире, прочие предметы (мечи, кирки других тиров, `FistWeapon_gold`…), голод, день/ночь, анимация/урон удара TreeGolem, загрузочный экран, финальная моделька FistWeapon на земле.
+Не сделано: live-телепорт без mock + полировка UI лобби, ApplyBuildings (stub), кусты ягод (через `HoldGather`), прочие категории крафта, добыча/спавн `MetalPiece` в мире, прочие предметы (мечи, кирки других тиров, `FistWeapon_gold`…), голод, день/ночь, анимация/урон удара TreeGolem, загрузочный экран, финальная моделька FistWeapon на земле.

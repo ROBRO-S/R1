@@ -4,7 +4,7 @@
 
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local ItemsConfig = require(ServerScriptService:WaitForChild("ItemsConfig"))
+local ItemsConfig = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("ItemsConfig"))
 
 local CombatDefence = {}
 

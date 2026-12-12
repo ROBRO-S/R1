@@ -6,8 +6,8 @@ local CraftService = {}
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
-local InventoryService = require(ServerScriptService:WaitForChild("InventoryService"))
-local ItemsConfig = require(ServerScriptService:WaitForChild("ItemsConfig"))
+local InventoryService = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("InventoryService"))
+local ItemsConfig = require(ServerScriptService:WaitForChild("Shared"):WaitForChild("ItemsConfig"))
 local CraftCatalog = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CraftCatalog"))
 
 local RATE_LIMIT = 0.35
