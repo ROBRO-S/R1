@@ -52,6 +52,9 @@
         },
         "HealthBar": {
           "$path": "src/shared/HealthBar.module.luau"
+        },
+        "BossHealthBar": {
+          "$path": "src/shared/BossHealthBar.module.luau"
         }
       }
     },
@@ -137,6 +140,10 @@
 
       "TrainingDummy": {
         "$path": "src/server/scripts/TrainingDummy.module.luau"
+      },
+
+      "TreeGolem": {
+        "$path": "src/server/scripts/TreeGolem.module.luau"
       },
 
       "CombatDefence": {

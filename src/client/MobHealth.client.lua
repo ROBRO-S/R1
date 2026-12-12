@@ -1,5 +1,8 @@
 --!strict
--- Шкала HP над мобами: появляется с первого удара + цифры урона.
+-- HP мобов:
+--   MobTier=ordinary → шкала над головой (с первого удара)
+--   MobTier=miniboss|boss → бар сверху экрана
+-- Цифры урона и искры — для всех тиров.
 
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,16 +10,21 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 
 local HealthBar = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HealthBar"))
+local BossHealthBar = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BossHealthBar"))
 
--- Как у игрока (сердце + цифры), чуть компактнее экранной шкалы.
 local BAR_WIDTH = 96
 local BAR_HEIGHT = 12
 local BILLBOARD_OFFSET = Vector3.new(0, 2.6, 0)
 local DAMAGE_FADE = 0.7
+local BOSS_HIDE_DELAY = 4.5
+
+type Tier = "ordinary" | "miniboss" | "boss"
 
 type MobEntry = {
-	bar: any,
-	billboard: BillboardGui,
+	tier: Tier,
+	humanoid: Humanoid,
+	overheadBar: any?,
+	billboard: BillboardGui?,
 	healthConn: RBXScriptConnection?,
 	maxConn: RBXScriptConnection?,
 	ancestryConn: RBXScriptConnection?,
@@ -25,6 +33,35 @@ type MobEntry = {
 }
 
 local tracked: { [Model]: MobEntry } = {}
+local localPlayer = Players.LocalPlayer
+local playerGui = localPlayer:WaitForChild("PlayerGui")
+
+local bossGui = Instance.new("ScreenGui")
+bossGui.Name = "BossHealthGui"
+bossGui.ResetOnSpawn = false
+bossGui.IgnoreGuiInset = true
+bossGui.DisplayOrder = 40
+bossGui.Parent = playerGui
+
+local bossBar = BossHealthBar.Create(bossGui)
+local activeBoss: Model? = nil
+local bossHideToken = 0
+
+local function readTier(model: Model): Tier
+	local raw = model:GetAttribute("MobTier")
+	if raw == "miniboss" or raw == "boss" or raw == "ordinary" then
+		return raw
+	end
+	-- Совместимость со старым MobKind=normal.
+	if model:GetAttribute("MobKind") == "normal" then
+		return "ordinary"
+	end
+	return "ordinary"
+end
+
+local function isBossTier(tier: Tier): boolean
+	return tier == "miniboss" or tier == "boss"
+end
 
 local function resolveAdornee(model: Model): BasePart?
 	local head = model:FindFirstChild("Head")
@@ -137,6 +174,52 @@ local function spawnDamageNumber(model: Model, amount: number)
 	end)
 end
 
+local function bossTitle(model: Model): string
+	local name = model:GetAttribute("MobDisplayName")
+	if typeof(name) == "string" and name ~= "" then
+		return name
+	end
+	local humanoid = model:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.DisplayName ~= "" then
+		return humanoid.DisplayName
+	end
+	return model.Name
+end
+
+local function bossImage(model: Model): string
+	local img = model:GetAttribute("BossBarImage")
+	if typeof(img) == "string" then
+		return img
+	end
+	return ""
+end
+
+local function showBossBar(model: Model, humanoid: Humanoid)
+	activeBoss = model
+	bossHideToken += 1
+	bossBar.SetTitle(bossTitle(model))
+	bossBar.SetImage(bossImage(model))
+	bossBar.SetHealth(humanoid.Health, humanoid.MaxHealth)
+	bossBar.SetVisible(true)
+end
+
+local function scheduleHideBoss(model: Model)
+	if activeBoss ~= model then
+		return
+	end
+	bossHideToken += 1
+	local token = bossHideToken
+	task.delay(BOSS_HIDE_DELAY, function()
+		if token ~= bossHideToken then
+			return
+		end
+		if activeBoss == model then
+			activeBoss = nil
+			bossBar.SetVisible(false)
+		end
+	end)
+end
+
 local function untrack(model: Model)
 	local entry = tracked[model]
 	if not entry then
@@ -152,8 +235,16 @@ local function untrack(model: Model)
 	if entry.ancestryConn then
 		entry.ancestryConn:Disconnect()
 	end
-	entry.bar.Destroy()
-	entry.billboard:Destroy()
+	if entry.overheadBar then
+		entry.overheadBar.Destroy()
+	end
+	if entry.billboard then
+		entry.billboard:Destroy()
+	end
+	if activeBoss == model then
+		activeBoss = nil
+		bossBar.SetVisible(false)
+	end
 end
 
 local function track(model: Model)
@@ -165,40 +256,49 @@ local function track(model: Model)
 		return
 	end
 
-	local adornee = resolveAdornee(model)
-	if not adornee then
-		return
-	end
-
-	-- Прячем стандартный HP Roblox.
+	local tier = readTier(model)
 	humanoid.HealthDisplayType = Enum.HumanoidHealthDisplayType.AlwaysOff
 	humanoid.NameDisplayDistance = 0
 	humanoid.HealthDisplayDistance = 0
 
-	local billboard = Instance.new("BillboardGui")
-	billboard.Name = "MobHealthBar"
-	billboard.AlwaysOnTop = true
-	billboard.LightInfluence = 0
-	billboard.Size = UDim2.fromOffset(BAR_WIDTH + 8, BAR_HEIGHT + 10)
-	billboard.StudsOffsetWorldSpace = BILLBOARD_OFFSET
-	billboard.MaxDistance = 80
-	billboard.Adornee = adornee
-	billboard.Enabled = false
-	billboard.Parent = model
+	local overheadBar: any? = nil
+	local billboard: BillboardGui? = nil
 
-	local bar = HealthBar.Create(billboard, {
-		Width = BAR_WIDTH,
-		Height = BAR_HEIGHT,
-		Icon = "heart",
-		Palette = "health",
-		ShowLabel = true,
-		ZIndex = 5,
-	})
-	bar.Root.AnchorPoint = Vector2.new(0.5, 0.5)
-	bar.Root.Position = UDim2.fromScale(0.5, 0.5)
+	if not isBossTier(tier) then
+		local adornee = resolveAdornee(model)
+		if not adornee then
+			return
+		end
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "MobHealthBar"
+		bb.AlwaysOnTop = true
+		bb.LightInfluence = 0
+		bb.Size = UDim2.fromOffset(BAR_WIDTH + 8, BAR_HEIGHT + 10)
+		bb.StudsOffsetWorldSpace = BILLBOARD_OFFSET
+		bb.MaxDistance = 80
+		bb.Adornee = adornee
+		bb.Enabled = false
+		bb.Parent = model
+		billboard = bb
+
+		local bar = HealthBar.Create(bb, {
+			Width = BAR_WIDTH,
+			Height = BAR_HEIGHT,
+			Icon = "heart",
+			Palette = "health",
+			ShowLabel = true,
+			ZIndex = 5,
+		})
+		bar.Root.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Root.Position = UDim2.fromScale(0.5, 0.5)
+		overheadBar = bar
+		overheadBar.SetHealth(humanoid.Health, humanoid.MaxHealth)
+	end
 
 	local entry: MobEntry = {
-		bar = bar,
+		tier = tier,
+		humanoid = humanoid,
+		overheadBar = overheadBar,
 		billboard = billboard,
 		healthConn = nil,
 		maxConn = nil,
@@ -208,28 +308,61 @@ local function track(model: Model)
 	}
 	tracked[model] = entry
 
-	local function sync()
-		bar.SetHealth(humanoid.Health, humanoid.MaxHealth)
-	end
-	sync()
-
 	entry.healthConn = humanoid.HealthChanged:Connect(function(hp)
 		local dealt = entry.lastHealth - hp
 		if dealt > 0.05 then
-			if not entry.revealed then
-				entry.revealed = true
-			end
-			billboard.Enabled = true
+			entry.revealed = true
 			emitSparks(model)
 			spawnDamageNumber(model, dealt)
+			if isBossTier(entry.tier) then
+				showBossBar(model, humanoid)
+			elseif entry.billboard then
+				entry.billboard.Enabled = true
+			end
+		elseif isBossTier(entry.tier) and entry.revealed and activeBoss == model then
+			bossBar.SetHealth(hp, humanoid.MaxHealth)
 		end
+
 		entry.lastHealth = hp
-		bar.SetHealth(hp, humanoid.MaxHealth)
-		if hp <= 0 then
-			billboard.Enabled = false
+		if entry.overheadBar then
+			entry.overheadBar.SetHealth(hp, humanoid.MaxHealth)
+		end
+		if isBossTier(entry.tier) and activeBoss == model then
+			bossBar.SetHealth(hp, humanoid.MaxHealth)
+		end
+
+		if hp <= 0 or model:GetAttribute("IsDead") == true then
+			if entry.billboard then
+				entry.billboard.Enabled = false
+			end
+			if isBossTier(entry.tier) then
+				bossBar.SetHealth(0, humanoid.MaxHealth)
+				scheduleHideBoss(model)
+			end
 		end
 	end)
-	entry.maxConn = humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(sync)
+
+	entry.maxConn = humanoid:GetPropertyChangedSignal("MaxHealth"):Connect(function()
+		if entry.overheadBar then
+			entry.overheadBar.SetHealth(humanoid.Health, humanoid.MaxHealth)
+		end
+		if activeBoss == model then
+			bossBar.SetHealth(humanoid.Health, humanoid.MaxHealth)
+		end
+	end)
+
+	model:GetAttributeChangedSignal("IsDead"):Connect(function()
+		if model:GetAttribute("IsDead") == true then
+			if isBossTier(entry.tier) then
+				bossBar.SetHealth(0, humanoid.MaxHealth)
+				scheduleHideBoss(model)
+			end
+			if entry.billboard then
+				entry.billboard.Enabled = false
+			end
+		end
+	end)
+
 	entry.ancestryConn = model.AncestryChanged:Connect(function(_, parent)
 		if parent == nil then
 			untrack(model)
@@ -244,7 +377,6 @@ local function consider(inst: Instance)
 	if inst:GetAttribute("ShowMobHealthBar") ~= true then
 		return
 	end
-	-- Не вешаем шкалу на локального игрока.
 	if Players:GetPlayerFromCharacter(inst) then
 		return
 	end

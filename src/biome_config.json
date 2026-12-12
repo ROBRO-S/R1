@@ -79,5 +79,21 @@
     "boulder_tilt": 0,
     "boulder_color": [80, 80, 80],
     "chunk_log_every": 500
+  },
+  "mobs": {
+    "tree_golem": {
+      "display_name": "Tree Golem",
+      "spawn_chance": 1,
+      "hp": 50,
+      "walk_speed": 4,
+      "anim_walk_speed": 0.28,
+      "damage": 0,
+      "aggro_range": 48,
+      "stop_gap": 2.5,
+      "attack_cooldown": 2,
+      "anim_walk": "rbxassetid://111884351243964",
+      "anim_death": "rbxassetid://87435119761937",
+      "boss_bar_image": ""
+    }
   }
 }
